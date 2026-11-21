@@ -137,7 +137,7 @@ Everyone must be able to explain every experiment in the viva, so each lead walk
 1. Create the GitHub repo (private), add the teammate as collaborator, push this folder. Copy the submitted proposal PDF into `docs/proposal/`.
 2. Both: clone, then run `make` and `make test`. Fix any compiler issue (Windows: see risk table).
 3. Both: copy `machines/TEMPLATE.md` to `machines/<name>.md` and fill it in (check the invariant-TSC flag too).
-4. Each on their own laptop: run `scripts/run_cache_latency.sh <name>` (Linux/WSL), or run `build/bench_cache_latency --out results/<name>/cache_latency.csv` directly.
+4. Each on their own laptop: run `scripts/run_cache_latency.sh <name>` (Linux) or `scripts\run_cache_latency.ps1 -Name <name>` (Windows). Follow `docs/setup.md`.
 5. Plot with `analysis/plot_latency.py` and add `--mark` lines from the ground truth. Compare the two machines.
 6. Decide which laptop will also be run under the other OS (Windows vs Linux).
 7. Add the first entries to `docs/research-notes.md` and open decisions in `docs/decisions.md`. Agree on the deadline at the top of this file and the success criteria in section 6.

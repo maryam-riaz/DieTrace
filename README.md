@@ -7,13 +7,14 @@ Start with [`PLAN.md`](PLAN.md) for the goals, experiments, schedule and rules.
 ## Quick start
 
 ```bash
+bash scripts/check_setup.sh     # Ubuntu: what is installed / missing (Windows: scripts\check_setup.ps1)
 make                 # builds build/bench_cache_latency
 make test            # runs the cache simulator unit tests
 scripts/run_cache_latency.sh mylaptop 2    # runs E2, saves results + ground truth in results/mylaptop/
 python3 analysis/plot_latency.py results/mylaptop/cache_latency_*.csv --mark L1=32K --out results/mylaptop/plot.png
 ```
 
-Requirements: GCC or Clang, GNU make, Python 3 with `pandas`, `matplotlib` (and `pytest` for tests). On Windows use MSYS2/MinGW or WSL.
+Requirements: GCC or Clang, GNU make, Python 3 with `pandas`, `matplotlib` (and `pytest` for tests). On Windows use MSYS2/MinGW and `scripts\run_cache_latency.ps1`. Step-by-step setup for Ubuntu and Windows: [`docs/setup.md`](docs/setup.md).
 
 ## Layout
 

@@ -31,6 +31,8 @@
       return (double)c.QuadPart * 1e9 / (double)f.QuadPart;
   }
   static inline int pin_to_cpu(int cpu) {
+      /* a higher priority class also reduces interference from background processes */
+      SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
       return SetThreadAffinityMask(GetCurrentThread(), (DWORD_PTR)1 << cpu) != 0 ? 0 : -1;
   }
 #else
