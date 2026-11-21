@@ -1,0 +1,29 @@
+# build output
+build/
+*.o
+*.exe
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# LaTeX build files (keep the .tex and .bib)
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+
+# large raw dumps (keep summaries in results/, not multi-hundred-MB logs)
+data/raw/*
+!data/raw/.gitkeep
