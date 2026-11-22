@@ -14,7 +14,8 @@
  *                             [--stride 64] [--reps 7] [--pin 0] [--timer tsc|wall] [--out file.csv]
  *
  * Timing: rdtscp + lfence (default on x86, as in the proposal) or the OS wall clock (--timer wall).
- * Output CSV columns: size_bytes, nodes, stride, ns_min, ns_median, cycles_min
+ * Output CSV columns: size_bytes, nodes, stride, ns_min, ns_median, cycles_min, ghz_local
+ * (ghz_local = core clock measured right after that data point; cycles_min = ns_min x ghz_local)
  * Lines starting with '#' are metadata (read with pandas comment='#').
  */
 #include <stdio.h>
@@ -123,7 +124,7 @@ int main(int argc, char **argv) {
     if (!out) { perror("fopen"); return 1; }
     fprintf(out, "# bench=cache_latency stride=%zu reps=%d pinned_cpu=%d pin_ok=%d timer=%s tsc_ghz=%.4f cpu_ghz_est=%.3f\n",
             stride, reps, pin, pinned == 0, use_tsc ? "rdtscp+lfence" : "wall_clock", tsc_rate_ghz, ghz);
-    fprintf(out, "size_bytes,nodes,stride,ns_min,ns_median,cycles_min\n");
+    fprintf(out, "size_bytes,nodes,stride,ns_min,ns_median,cycles_min,ghz_local\n");
 
     size_t max_bytes = max_kb * 1024;
     char *buf = ALIGNED_ALLOC(4096, max_bytes);           /* one buffer reused for every size */
@@ -145,8 +146,9 @@ int main(int argc, char **argv) {
         for (int r = 0; r < reps; r++) samples[r] = chase(start, hops);
         qsort(samples, (size_t)reps, sizeof(double), cmp_double);
 
-        fprintf(out, "%zu,%zu,%zu,%.4f,%.4f,%.2f\n", size, nodes, stride, samples[0], samples[reps / 2],
-                samples[0] * ghz);                        /* cycles = ns x core GHz (0 if clock unknown) */
+        double ghz_local = estimate_ghz_n(1000000L, 2);   /* core clock right now, so a clock change mid-run is visible */
+        fprintf(out, "%zu,%zu,%zu,%.4f,%.4f,%.2f,%.3f\n", size, nodes, stride, samples[0], samples[reps / 2],
+                samples[0] * ghz_local, ghz_local);       /* cycles = ns x local core GHz (0 if clock unknown) */
         fflush(out);
     }
 

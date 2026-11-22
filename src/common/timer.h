@@ -5,6 +5,7 @@
  *   pin_to_cpu(n)     pin this thread to logical CPU n (Linux, Windows; no-op on macOS)
  *   DO_NOT_OPTIMIZE   stop the compiler from deleting / hoisting a value
  *   estimate_ghz()    estimate the *actual* core clock with a 1-cycle dependent add chain
+ *   estimate_ghz_n()  the same, quick version (used once per data point)
  *
  * Supported compilers: GCC / Clang (including MinGW on Windows). MSVC is not supported.
  */
@@ -64,29 +65,52 @@
  * A chain of dependent 1-cycle adds runs at exactly one add per cycle on modern x86 / ARM cores,
  * so (adds / elapsed ns) = cycles per ns = GHz. Needed because turbo / power saving means the
  * advertised frequency is not what the core ran at. Returns 0.0 on unsupported architectures.
+ *
+ * The chain is UNROLLED (32 adds per loop pass). With one add per pass, the loop's own jump can
+ * become the bottleneck: on Skylake-family cores a tiny loop that straddles a 32-byte code boundary
+ * runs from the slow decoders (the "JCC erratum" fix), and the estimate came out about 25 percent
+ * too low on one of our machines. 32 adds per pass hides the loop overhead.
  */
-static inline double estimate_ghz(void) {
+#if defined(__x86_64__)
+  #define CPUD_ADD1 __asm__ volatile("add %1, %0" : "+r"(x) : "r"(y));
+#elif defined(__aarch64__)
+  #define CPUD_ADD1 __asm__ volatile("add %0, %0, %1" : "+r"(x) : "r"(y));
+#endif
 #if defined(__x86_64__) || defined(__aarch64__)
-    const long n = 200L * 1000 * 1000;
-    uint64_t x = 0;
+  #define CPUD_ADD4  CPUD_ADD1 CPUD_ADD1 CPUD_ADD1 CPUD_ADD1
+  #define CPUD_ADD32 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4
+#endif
+
+/* Quick estimate: `passes` loop passes of 32 dependent adds, repeated `reps` times, best run wins. */
+static inline double estimate_ghz_n(long passes, int reps) {
+#if defined(__x86_64__) || defined(__aarch64__)
+    uint64_t x = 0, y = 1;
+    DO_NOT_OPTIMIZE(y);           /* the compiler must not know y is 1 */
     double best = 0.0;
-    for (int rep = 0; rep < 3; rep++) {
+    for (int rep = 0; rep < reps; rep++) {
         double t0 = now_ns();
-        for (long i = 0; i < n; i++) {
-  #if defined(__x86_64__)
-            __asm__ volatile("add $1, %0" : "+r"(x));
-  #else
-            __asm__ volatile("add %0, %0, #1" : "+r"(x));
-  #endif
+        for (long i = 0; i < passes; i++) {
+            CPUD_ADD32
         }
         double t1 = now_ns();
-        double ghz = (double)n / (t1 - t0);
+        double ghz = (double)passes * 32.0 / (t1 - t0);
         if (ghz > best) best = ghz;   /* fastest run = least interference */
     }
+    DO_NOT_OPTIMIZE(x);
     return best;
 #else
+    (void)passes; (void)reps;
     return 0.0;
 #endif
+}
+
+/* Careful estimate for the start of a run: spin ~300 ms first so an idle core has time to ramp its clock up. */
+static inline double estimate_ghz(void) {
+    uint64_t y = 0;
+    double t0 = now_ns();
+    while (now_ns() - t0 < 3e8) { y++; }
+    DO_NOT_OPTIMIZE(y);
+    return estimate_ghz_n(3000000L, 3);
 }
 
 /*
