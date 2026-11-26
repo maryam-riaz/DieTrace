@@ -4,7 +4,7 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name thinkpad-windows -Cpu 2
-  powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name thinkpad-windows -Cpu 2 -Extra "--max-kb","131072","--reps","11"
+  powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name thinkpad-windows -Cpu 2 --max-kb 131072 --reps 11
 
 .NOTES
   Needs gcc on PATH (MSYS2 UCRT64: add C:\msys64\ucrt64\bin to PATH). See docs/setup.md.
@@ -13,7 +13,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Name,   # results folder name, e.g. thinkpad-windows
     [int]$Cpu = 0,                                 # logical CPU to pin to
-    [string[]]$Extra = @()                         # extra options passed to the benchmark
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Extra = @()   # any further arguments go to the benchmark
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
