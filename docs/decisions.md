@@ -24,9 +24,22 @@ One short entry per design decision: what we chose, what else we considered, why
 - **Chosen:** proposal's core tier first; then associativity, simulator validation, TLB, replacement policy, prefetcher.
 - **Why:** Objective 3 names simulator validation; associativity is cheap and a prerequisite for replacement policy.
 
+## D6 - Core-clock estimate uses an unrolled add chain (32 adds per loop pass)
+- **Chosen:** `estimate_ghz_n()` in `timer.h` runs 32 dependent adds per loop pass and keeps the fastest of several repeats.
+- **Considered:** one add per loop pass (the first version).
+- **Why:** with one add per pass the loop branch became the bottleneck. On Skylake-family cores, a tiny loop that straddles a 32-byte code boundary runs from the slow decoders (the JCC-erratum microcode fix), so the estimate was about 25 percent low (1.56 GHz instead of 2.1 GHz on the Ubuntu run of 2026-11-23). Unrolling hides the loop overhead.
+
+## D7 - Native runs only; dual boot gives the Windows-vs-Linux comparison
+- **Chosen:** the ThinkPad (Lenovo V15 G1 IML) runs Windows 11 and Ubuntu 24.04 natively (dual boot). Windows builds use MSYS2 UCRT64 gcc. No WSL or VM runs.
+- **Considered:** WSL2 or a VM for Linux; a live USB.
+- **Why:** virtualisation changes TLB behaviour and adds noise (research question 6). Dual boot gives the same hardware under both OSes, which is proposal Objective 1.
+
+## D8 - Platform scope: Intel x86-64, Windows and Linux only
+- **Chosen:** code supports only x86-64 with GCC/Clang on Windows (MinGW) and Linux. Other targets fail at compile time.
+- **Considered:** keeping aarch64 and macOS code paths (Apple Silicon laptops).
+- **Why:** the harness is built on `rdtscp`, and the proposal names Intel machines. Code for platforms we never run cannot be tested, so it is not kept.
+
 ## Open decisions (fill in, then move up into numbered entries)
-- [ ] Operating system for each machine; which laptop is also run under the other OS (Windows and Linux)
-- [ ] Windows build route (MinGW/MSYS2 or WSL) and Linux route (installed, dual boot, or live USB)
 - [ ] Success criteria for "inferred matches ground truth" (see PLAN.md section 6)
 - [ ] Whether to include E7 (mispredict penalty), which the proposal does not list
-- [ ] Any extra CPU (must be Intel x86 to fit the proposal)
+- [ ] Second CPU (must be Intel x86 to fit the proposal; PLAN.md requires two)
