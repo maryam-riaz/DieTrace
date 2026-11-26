@@ -23,11 +23,10 @@ if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
 }
 
 $outDir = "results\$Name"
-New-Item -ItemType Directory -Force -Path "build", $outDir | Out-Null
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-# Build (same flags as the Makefile; __USE_MINGW_ANSI_STDIO makes %zu printing work on every MinGW flavour)
 $exe = "build\bench_cache_latency.exe"
-& gcc -O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -D__USE_MINGW_ANSI_STDIO=1 -Isrc src\bench_cache_latency.c -o $exe -lm
+& (Join-Path $PSScriptRoot "build.ps1") -Source src\bench_cache_latency.c -Out $exe
 if ($LASTEXITCODE -ne 0) { throw "compile failed" }
 
 # Ground truth. Only named properties are saved, so the computer name never ends up in the file.
