@@ -15,13 +15,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from common import parse_size  # noqa: E402
+
 COLORS = ["#1f77b4", "#d95f02", "#1b9e77", "#7570b3"]
-
-
-def parse_size(text):
-    text = text.strip().upper()
-    mult = {"K": 1024, "M": 1024 ** 2, "G": 1024 ** 3}
-    return int(float(text[:-1]) * mult[text[-1]]) if text[-1] in mult else int(text)
 
 
 def main():
