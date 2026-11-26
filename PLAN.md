@@ -1,8 +1,7 @@
 # CPU Detective: Execution Plan
 
 Course: CS-339 Computer Architecture (NUST SEECS, BSCS-14C) · Team: Ahsan Adil (523193), Maryam Riaz (521875) · Plan created: 21 Nov 2026
-Aligned with the submitted proposal "CPU Detective: Reverse-Engineering CPU Microarchitecture with Microbenchmarks" (copy it into `docs/proposal/`).
-Project deadline / evaluation date: **__ fill in __** (the schedule is in days from "Day 0"; compress or stretch to fit)
+Aligned with the submitted proposal "CPU Detective: Reverse-Engineering CPU Microarchitecture with Microbenchmarks" (`docs/proposal/CPU_Detective_Proposal.pdf`).
 
 ---
 
@@ -25,7 +24,7 @@ Planning decisions on top of the proposal (change them if you disagree):
 1. **Simulator validation is also Objective 3**, so treat it as "core-lite": the simulator already exists in the repo, and extending it is cheap compared with its value in the report.
 2. **Associativity comes first among the extended items.** It is cheap and the replacement-policy test needs it.
 3. **Mispredict penalty (E7)** is not in the proposal. It is a by-product of E6; do it only if it costs under half a day.
-4. **Apple Silicon / MacBook is dropped** unless it is an Intel Mac: the harness is x86 `rdtscp`, and the proposal says Intel.
+4. **Intel x86-64 on Windows and Linux only** (decision D8): the harness is x86 `rdtscp`, and the proposal says Intel.
 5. **Two CPUs minimum.** Even better: run one laptop under both Windows and Linux. That directly demonstrates Objective 1 (stable timings on both OSes).
 
 Extended-item order: associativity → simulator validation → TLB → replacement policy → prefetcher.
@@ -43,18 +42,20 @@ Order of experiments matters: **E1 clock → E3 line size → E2 capacity/latenc
 
 ## 4. Experiments
 
-| ID | Tier | Question | Technique | Output | Expected signature | Main pitfall |
-|---|---|---|---|---|---|---|
-| E1 | core | What clock did the core really run at? | Chain of dependent 1-cycle adds; adds/ns = GHz. *(done in `timer.h`)* | GHz per run | Near the advertised clock or turbo | Turbo/power saving. We saw 2.7 to 3.0 GHz between runs on a test VM, so measure it next to every experiment, or take the max of several runs. |
-| E2 | core | Cache capacities and latencies (L1/L2/L3) | Random-cycle pointer chase, sweep working set 4 KB to 64+ MB. *(first version done: `bench_cache_latency.c`)* | ns and cycles per load vs size | Plateaus; a step at each capacity; plateau height = latency | Prefetcher or overlap hides latency if the chain is not dependent and random. TLB misses add a slow ramp before the L2/L3 steps (visible in our first test run). Make the sweep go well past L3 size. |
-| E3 | core | Cache line size | Open research question: stride sweep over a dependent chain on a buffer bigger than L2; also a block-wise random walk; compare both | ns/access vs stride | Cost rises with stride, then flattens at the line size | Prefetchers can flatten the knee. Cross-check with the documented value. |
-| E6 | core | Branch-predictor history length | Loop with one data-dependent branch following a random taken/not-taken pattern that repeats with period P; sweep P | mispredict rate (or ns/branch) vs P | Near zero for small P, rises once P exceeds what the predictor can memorise | The compiler turns the branch into a conditional move. Check the assembly (`objdump -d`) and use barriers or `-O1`. Also define precisely what "history length" means for this test (research question 3). |
-| E7 | optional | Mispredict penalty | Same loop, predictable vs random; (time difference) / (mispredicts) x GHz | cycles | Typically 10 to 20 cycles on modern cores | Needs the real clock (E1). On Linux, cross-check with `perf stat` branch-misses. |
-| E4 | extended | Associativity | Cycle through k addresses spaced by a large power-of-two stride; sweep k and stride | ns/access vs k | Sharp jump when k exceeds the number of ways | Works for L1 (index bits inside the page offset). L2/L3 are physically indexed (and Intel L3 uses hashed slices), so limit the claim to L1 or use huge pages. |
-| E5 | extended | TLB entries and reach | One element per page, sweep number of pages | ns/load vs pages | Step when pages exceed TLB entries | OS may use huge pages and hide the effect. |
-| E9 | extended | Replacement policy (LRU-like, pseudo-LRU, random) | Pick one L1 set with a power-of-two stride; fill it with its `ways` lines, re-reference a chosen subset, access one new line to force an eviction, then probe which lines still hit; compare with simulated LRU, tree-PLRU and random (needs the simulator extended with those policies) | Hit pattern per test sequence | One simulated policy reproduces the measured pattern | Hit vs miss differs by only a few cycles for L1 vs L2 (about 5 vs 16 cycles in our test VM), so aggregate many repeats or use Linux `perf_event_open` (user-level) miss counts. Random policy needs statistics. Follow Abel and Reineke. |
-| E8 | extended | Hardware prefetcher | Sequential, strided and random access of the same buffer | ns/access per pattern | Sequential and small stride much faster than random | Must not disturb E2/E3, which rely on defeating the prefetcher. |
-| R | core | Auto-generated report with CPU fingerprint | `analysis/report.py`: one command turns a `results/<machine>/` folder into plots plus a summary table (inferred vs documented) | Markdown/HTML or PDF | One page per CPU | Keep it a pure function of the CSVs so anyone can regenerate it. |
+The **Status** column is the single place where project progress is tracked. Update it in the same commit as the work.
+
+| ID | Tier | Status | Question | Technique | Output | Expected signature | Main pitfall |
+|---|---|---|---|---|---|---|---|
+| E1 | core | Done (`timer.h`, decision D6) | What clock did the core really run at? | Chain of dependent 1-cycle adds; adds/ns = GHz. | GHz per run | Near the advertised clock or turbo | Turbo/power saving. We saw 2.7 to 3.0 GHz between runs on a test VM, so measure it next to every experiment, or take the max of several runs. |
+| E2 | core | Done on the ThinkPad (Windows + Ubuntu); second CPU not run; Windows rerun on Best performance needed | Cache capacities and latencies (L1/L2/L3) | Random-cycle pointer chase, sweep working set 4 KB to 64+ MB (`bench_cache_latency.c`). | ns and cycles per load vs size | Plateaus; a step at each capacity; plateau height = latency | Prefetcher or overlap hides latency if the chain is not dependent and random. TLB misses add a slow ramp before the L2/L3 steps (visible in our first test run). Make the sweep go well past L3 size. |
+| E3 | core | Not started | Cache line size | Open research question: stride sweep over a dependent chain on a buffer bigger than L2; also a block-wise random walk; compare both | ns/access vs stride | Cost rises with stride, then flattens at the line size | Prefetchers can flatten the knee. Cross-check with the documented value. |
+| E6 | core | Not started | Branch-predictor history length | Loop with one data-dependent branch following a random taken/not-taken pattern that repeats with period P; sweep P | mispredict rate (or ns/branch) vs P | Near zero for small P, rises once P exceeds what the predictor can memorise | The compiler turns the branch into a conditional move. Check the assembly (`objdump -d`) and use barriers or `-O1`. Also define precisely what "history length" means for this test (research question 3). |
+| E7 | optional | Not started | Mispredict penalty | Same loop, predictable vs random; (time difference) / (mispredicts) x GHz | cycles | Typically 10 to 20 cycles on modern cores | Needs the real clock (E1). On Linux, cross-check with `perf stat` branch-misses. |
+| E4 | extended | Not started | Associativity | Cycle through k addresses spaced by a large power-of-two stride; sweep k and stride | ns/access vs k | Sharp jump when k exceeds the number of ways | Works for L1 (index bits inside the page offset). L2/L3 are physically indexed (and Intel L3 uses hashed slices), so limit the claim to L1 or use huge pages. |
+| E5 | extended | Not started | TLB entries and reach | One element per page, sweep number of pages | ns/load vs pages | Step when pages exceed TLB entries | OS may use huge pages and hide the effect. |
+| E9 | extended | Not started | Replacement policy (LRU-like, pseudo-LRU, random) | Pick one L1 set with a power-of-two stride; fill it with its `ways` lines, re-reference a chosen subset, access one new line to force an eviction, then probe which lines still hit; compare with simulated LRU, tree-PLRU and random (needs the simulator extended with those policies) | Hit pattern per test sequence | One simulated policy reproduces the measured pattern | Hit vs miss differs by only a few cycles for L1 vs L2 (about 5 vs 16 cycles in our test VM), so aggregate many repeats or use Linux `perf_event_open` (user-level) miss counts. Random policy needs statistics. Follow Abel and Reineke. |
+| E8 | extended | Not started | Hardware prefetcher | Sequential, strided and random access of the same buffer | ns/access per pattern | Sequential and small stride much faster than random | Must not disturb E2/E3, which rely on defeating the prefetcher. |
+| R | core | Not started | Auto-generated report with CPU fingerprint | `analysis/report.py`: one command turns a `results/<machine>/` folder into plots plus a summary table (inferred vs documented) | Markdown/HTML or PDF | One page per CPU | Keep it a pure function of the CSVs so anyone can regenerate it. |
 
 ## 5. Measurement rules (follow on every run)
 
@@ -75,17 +76,16 @@ Order of experiments matters: **E1 clock → E3 line size → E2 capacity/latenc
 - **Across machines and OSes:** the tool, unchanged, gives sensible answers on at least two CPUs, and on Windows and Linux. Differences in the expected direction are a good result.
 - **Negative results are fine** if explained (for example, L3 associativity not measurable because of slice hashing).
 
-## 7. Schedule (relative days; adjust to the real deadline)
+## 7. Schedule (relative days; Day 0 = 2026-11-21)
 
 | When | Goal | Exit check |
 |---|---|---|
-| **Day 0 (today)** | Repo + folder set up, builds on both laptops, `machines/<name>.md` filled, first E2 run and plot on each laptop | `make` works; plot shows steps at ground-truth sizes |
+| **Day 0** | Repo + folder set up, builds on both laptops, `machines/<name>.md` filled, first E2 run and plot on each laptop | `make` works; plot shows steps at ground-truth sizes |
 | Days 1-3 | Harness solid on **Windows and Linux** (rdtscp, pinning, build flags); E2 on both laptops; E3 line size | Same code gives comparable curves on both OSes; line size inferred |
 | Days 4-6 | E6 branch history length; `analysis/infer.py` knee detection; first version of `analysis/report.py` | Core tier works end to end on two CPUs |
 | Days 7-9 | Extended: E4 associativity; simulator validation figure | Table: inferred vs documented; measured vs simulated plot |
 | Days 10-12 | Extended: E5 TLB, then E9 replacement policy (extend simulator with LRU / tree-PLRU / random); E8 only if time is left | At least one extended item beyond associativity |
 | Days 13-14 | Freeze experiments. Final report (LaTeX), polished auto-report, demo script, README | Report draft read by both |
-| Buffer | 2-3 days before the evaluation for fixes, rehearsal, machine problems | |
 
 Rule: **do not start an extended item until the core tier works on two machines.**
 
@@ -102,17 +102,13 @@ Everyone must be able to explain every experiment in the viva, so each lead walk
 
 ## 9. Git workflow
 
-- `main` always builds and runs. Work on short branches (`e4-assoc`, `branch-bench`) and merge when it works. Pull requests are optional but give a natural review step.
-- Small, frequent commits with clear messages. Commit results CSVs and plots that are cited in the report; do not commit huge raw dumps.
-- Keep the repo **private** until the project is submitted or your instructor says otherwise. Add the other teammate as a collaborator.
-- Do not commit personal data (usernames, hostnames, serial numbers). Check `ground_truth.txt` before committing.
-- Tag the submitted version (`v1.0-submission`).
+Branch names, commit messages, what to commit and the privacy rules are in [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## 10. Risks and fallbacks
 
 | Risk | Likelihood | Fallback |
 |---|---|---|
-| Harness must run on both Windows and Linux but the Linux scripts do not run on Windows | High | Build with MinGW/MSYS2 or WSL; write a PowerShell run script; for a native Linux run, use a live USB so nothing is installed |
+| Harness must run on both Windows and Linux but the Linux scripts do not run on Windows | High | Resolved: MSYS2 UCRT64 gcc plus PowerShell scripts on Windows; native dual boot for Linux (decision D7) |
 | Hybrid P/E cores give mixed results | Medium | Pin to a P-core; list core types in the machine file; E-core run as a bonus comparison |
 | Noisy data (background tasks, thermal throttling, changing clock) | High | Rules in section 5; min of repeats; rerun in a cooler period; report the spread |
 | Compiler removes or rewrites a benchmark loop | Medium | Inspect assembly; use `DO_NOT_OPTIMIZE`; lower optimisation for that file |
@@ -123,7 +119,7 @@ Everyone must be able to explain every experiment in the viva, so each lead walk
 
 ## 11. Final deliverables checklist
 
-- [ ] Proposal (submitted) copied into `docs/proposal/`
+- [x] Proposal (submitted) copied into `docs/proposal/`
 - [ ] Source builds from a clean clone with `make` (Windows and Linux instructions in the README)
 - [ ] `results/<machine>/` for each CPU/OS, with `ground_truth.txt` and `machines/<machine>.md`
 - [ ] Auto-generated report with graphs and CPU fingerprint, regenerated by one command
@@ -131,13 +127,3 @@ Everyone must be able to explain every experiment in the viva, so each lead walk
 - [ ] Simulator validation figure
 - [ ] Limitations section (what the method cannot see)
 - [ ] LaTeX report, demo steps, and per-person viva notes
-
-## 12. Day 0 checklist (first 2 hours)
-
-1. Create the GitHub repo (private), add the teammate as collaborator, push this folder. Copy the submitted proposal PDF into `docs/proposal/`.
-2. Both: clone, then run `make` and `make test`. Fix any compiler issue (Windows: see risk table).
-3. Both: copy `machines/TEMPLATE.md` to `machines/<name>.md` and fill it in (check the invariant-TSC flag too).
-4. Each on their own laptop: run `scripts/run_cache_latency.sh <name>` (Linux) or `scripts\run_cache_latency.ps1 -Name <name>` (Windows). Follow `docs/setup.md`.
-5. Plot with `analysis/plot_latency.py` and add `--mark` lines from the ground truth. Compare the two machines.
-6. Decide which laptop will also be run under the other OS (Windows vs Linux).
-7. Add the first entries to `docs/research-notes.md` and open decisions in `docs/decisions.md`. Agree on the deadline at the top of this file and the success criteria in section 6.
