@@ -19,7 +19,7 @@ Titles and authors are from memory: **search for each one, confirm the details, 
 ## Ground truth for comparison
 - WikiChip (per-CPU cache sizes, ways, latencies).
 - Chips and Cheese articles (CPU reviews built on pointer-chasing latency tests: good for sanity-checking your curves).
-- Intel / AMD / Apple documentation for each test CPU (cite the exact page).
+- Intel documentation for each test CPU (cite the exact page).
 
 ## Textbook
 - Hennessy and Patterson, *Computer Architecture: A Quantitative Approach*: memory hierarchy chapter, and the branch prediction section of the instruction-level parallelism chapter.

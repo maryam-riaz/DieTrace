@@ -8,7 +8,7 @@
 
 .NOTES
   Needs gcc on PATH (MSYS2 UCRT64: add C:\msys64\ucrt64\bin to PATH). See docs/setup.md.
-  Plug in the charger, set power mode to Best performance, close other apps, and leave the laptop alone while it runs.
+  Follow the measurement rules in PLAN.md section 5 before and during the run.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Name,   # results folder name, e.g. thinkpad-windows
