@@ -17,7 +17,7 @@ CPU Detective infers an Intel CPU's cache and branch-predictor parameters from t
 - Never invent, edit or "clean up" measured numbers in `results/`, research notes or machine files.
 - Build only what the current task needs. Do not add options, platforms or hooks for later (CONVENTIONS.md §1).
 - Put findings in `docs/research-notes.md` and design choices in `docs/decisions.md`, in the formats from CONVENTIONS.md §8.
-- Work on a branch and commit in the CONVENTIONS.md §9 format. Ask before pushing or opening a pull request.
+- Commit in the CONVENTIONS.md §9 format. Use a branch and pull request unless the change is small enough for the direct-to-`main` exception there. Follow §9's pull-first rule. Always ask before pushing (to any branch) or opening a pull request.
 
 ## Before calling a change done
 - The build has zero warnings and `python -m pytest -q sim` passes.

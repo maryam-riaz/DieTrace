@@ -88,7 +88,10 @@ Scope is the area touched: `harness` (`src/common/`, Makefile), an experiment ID
 Examples: `feat(e3): add stride-sweep line-size benchmark`, `chore(results): add E2 ThinkPad Windows run`, `docs(setup): fix ground-truth plot example`.
 
 **Rules**
-- `main` always builds and runs. Merge into `main` through a pull request; the other teammate reviews it (reviewers: PLAN.md §8).
+- `main` always builds and runs.
+- Always pull first: `git pull` on `main` before creating a branch, and pull (or rebase on) the latest `main` before pushing. Resolve conflicts locally and check the build and tests still pass before you push.
+- Default: branch, pull request, review by the other teammate (reviewers: PLAN.md §8), merge.
+- Exception: a small change to a single file (or an equally small change, such as a typo fixed in two places) may be pushed straight to `main` once the person making it has confirmed that.
 - Small, frequent commits.
 - Commit the CSVs and plots the report cites; raw dumps go in `data/raw/` (not committed).
 - Before committing results, open `ground_truth.txt` and check for personal data.
