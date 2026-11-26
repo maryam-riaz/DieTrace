@@ -1,16 +1,21 @@
 /*
- * timer.h - small cross-platform helpers shared by all CPU Detective benchmarks.
+ * timer.h - helpers shared by all CPU Detective benchmarks (Intel x86-64, Windows and Linux).
  *
  *   now_ns()          monotonic wall-clock time in nanoseconds
- *   pin_to_cpu(n)     pin this thread to logical CPU n (Linux, Windows; no-op on macOS)
+ *   pin_to_cpu(n)     pin this thread to logical CPU n
  *   DO_NOT_OPTIMIZE   stop the compiler from deleting / hoisting a value
  *   estimate_ghz()    estimate the *actual* core clock with a 1-cycle dependent add chain
  *   estimate_ghz_n()  the same, quick version (used once per data point)
+ *   tsc_begin/end()   rdtscp + lfence timestamps;  tsc_ghz()  TSC ticks per ns
  *
  * Supported compilers: GCC / Clang (including MinGW on Windows). MSVC is not supported.
  */
 #ifndef CPUD_TIMER_H
 #define CPUD_TIMER_H
+
+#if !defined(__x86_64__)
+  #error "CPU Detective supports x86-64 only (see docs/decisions.md D8)"
+#endif
 
 /* On Linux, CPU_SET / sched_setaffinity need _GNU_SOURCE defined BEFORE any system header.
  * The Makefile passes -D_GNU_SOURCE; if you compile by hand, add that flag too. */
@@ -20,6 +25,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <x86intrin.h>
 
 #if defined(_WIN32)
   #define WIN32_LEAN_AND_MEAN
@@ -36,25 +42,22 @@
       SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
       return SetThreadAffinityMask(GetCurrentThread(), (DWORD_PTR)1 << cpu) != 0 ? 0 : -1;
   }
-#else
+#elif defined(__linux__)
   #include <time.h>
+  #include <sched.h>
   static inline double now_ns(void) {
       struct timespec ts;
       clock_gettime(CLOCK_MONOTONIC, &ts);
       return (double)ts.tv_sec * 1e9 + (double)ts.tv_nsec;
   }
-  #if defined(__linux__)
-    #include <sched.h>
-    static inline int pin_to_cpu(int cpu) {
-        cpu_set_t set;
-        CPU_ZERO(&set);
-        CPU_SET(cpu, &set);
-        return sched_setaffinity(0, sizeof(set), &set);
-    }
-  #else
-    /* macOS has no public thread-affinity API. Results are still usable; note it in machines/<name>.md */
-    static inline int pin_to_cpu(int cpu) { (void)cpu; return -1; }
-  #endif
+  static inline int pin_to_cpu(int cpu) {
+      cpu_set_t set;
+      CPU_ZERO(&set);
+      CPU_SET(cpu, &set);
+      return sched_setaffinity(0, sizeof(set), &set);
+  }
+#else
+  #error "CPU Detective supports Windows and Linux only (see docs/decisions.md D8)"
 #endif
 
 /* Force the compiler to treat v as used and modified (empty asm with a register constraint). */
@@ -62,28 +65,21 @@
 
 /*
  * Estimate the real core frequency in GHz.
- * A chain of dependent 1-cycle adds runs at exactly one add per cycle on modern x86 / ARM cores,
+ * A chain of dependent 1-cycle adds runs at exactly one add per cycle on modern x86 cores,
  * so (adds / elapsed ns) = cycles per ns = GHz. Needed because turbo / power saving means the
- * advertised frequency is not what the core ran at. Returns 0.0 on unsupported architectures.
+ * advertised frequency is not what the core ran at.
  *
  * The chain is UNROLLED (32 adds per loop pass). With one add per pass, the loop's own jump can
  * become the bottleneck: on Skylake-family cores a tiny loop that straddles a 32-byte code boundary
  * runs from the slow decoders (the "JCC erratum" fix), and the estimate came out about 25 percent
- * too low on one of our machines. 32 adds per pass hides the loop overhead.
+ * too low on one of our machines (docs/decisions.md D6).
  */
-#if defined(__x86_64__)
-  #define CPUD_ADD1 __asm__ volatile("add %1, %0" : "+r"(x) : "r"(y));
-#elif defined(__aarch64__)
-  #define CPUD_ADD1 __asm__ volatile("add %0, %0, %1" : "+r"(x) : "r"(y));
-#endif
-#if defined(__x86_64__) || defined(__aarch64__)
-  #define CPUD_ADD4  CPUD_ADD1 CPUD_ADD1 CPUD_ADD1 CPUD_ADD1
-  #define CPUD_ADD32 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4
-#endif
+#define CPUD_ADD1  __asm__ volatile("add %1, %0" : "+r"(x) : "r"(y));
+#define CPUD_ADD4  CPUD_ADD1 CPUD_ADD1 CPUD_ADD1 CPUD_ADD1
+#define CPUD_ADD32 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4
 
 /* Quick estimate: `passes` loop passes of 32 dependent adds, repeated `reps` times, best run wins. */
 static inline double estimate_ghz_n(long passes, int reps) {
-#if defined(__x86_64__) || defined(__aarch64__)
     uint64_t x = 0, y = 1;
     DO_NOT_OPTIMIZE(y);           /* the compiler must not know y is 1 */
     double best = 0.0;
@@ -98,10 +94,6 @@ static inline double estimate_ghz_n(long passes, int reps) {
     }
     DO_NOT_OPTIMIZE(x);
     return best;
-#else
-    (void)passes; (void)reps;
-    return 0.0;
-#endif
 }
 
 /* Careful estimate for the start of a run: spin ~300 ms first so an idle core has time to ramp its clock up. */
@@ -114,7 +106,7 @@ static inline double estimate_ghz(void) {
 }
 
 /*
- * rdtscp-based timing (x86 only), as described in the proposal.
+ * rdtscp-based timing, as described in the proposal.
  *
  *   t0 = tsc_begin();   ...code under test...   DO_NOT_OPTIMIZE(result);   t1 = tsc_end();
  *
@@ -123,32 +115,26 @@ static inline double estimate_ghz(void) {
  * The TSC ticks at a CONSTANT rate that is not the core clock, so convert with tsc_ghz() to get ns,
  * and with estimate_ghz() (real core clock) to get core cycles. Call tsc_ghz() after pinning.
  */
-#if defined(__x86_64__)
-  #define CPUD_HAVE_TSC 1
-  #include <x86intrin.h>
-  static inline uint64_t tsc_begin(void) {
-      _mm_lfence();
-      uint64_t t = __rdtsc();
-      _mm_lfence();
-      return t;
-  }
-  static inline uint64_t tsc_end(void) {
-      unsigned aux;
-      uint64_t t = __rdtscp(&aux);
-      _mm_lfence();
-      return t;
-  }
-  /* TSC ticks per ns, measured against the OS clock over ~100 ms. */
-  static inline double tsc_ghz(void) {
-      double t0 = now_ns();
-      uint64_t c0 = tsc_begin();
-      while (now_ns() - t0 < 1e8) { }
-      uint64_t c1 = tsc_end();
-      double t1 = now_ns();
-      return (double)(c1 - c0) / (t1 - t0);
-  }
-#else
-  #define CPUD_HAVE_TSC 0
-#endif
+static inline uint64_t tsc_begin(void) {
+    _mm_lfence();
+    uint64_t t = __rdtsc();
+    _mm_lfence();
+    return t;
+}
+static inline uint64_t tsc_end(void) {
+    unsigned aux;
+    uint64_t t = __rdtscp(&aux);
+    _mm_lfence();
+    return t;
+}
+/* TSC ticks per ns, measured against the OS clock over ~100 ms. */
+static inline double tsc_ghz(void) {
+    double t0 = now_ns();
+    uint64_t c0 = tsc_begin();
+    while (now_ns() - t0 < 1e8) { }
+    uint64_t c1 = tsc_end();
+    double t1 = now_ns();
+    return (double)(c1 - c0) / (t1 - t0);
+}
 
 #endif /* CPUD_TIMER_H */
