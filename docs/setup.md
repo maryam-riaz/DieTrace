@@ -1,15 +1,18 @@
 # Setup guide (Ubuntu and Windows)
 
-The ThinkPad is dual boot, so we run the same code natively on **both** OSes (proposal Objective 1). Use a separate results folder per OS: `thinkpad-ubuntu`, `thinkpad-windows`. One `machines/thinkpad.md` covers the hardware.
+Run the same code natively on each laptop, and on both OSes where the laptop dual boots (decision D7). Results go in one folder per machine and OS: `results/<machine>-ubuntu/`, `results/<machine>-windows/`. One `machines/<machine>.md` covers the hardware. The examples below use the ThinkPad (`thinkpad`); replace it with your machine's name.
 
 Repo: https://github.com/maryam-riaz/CPU_Detective.git (cloning it creates a folder named `CPU_Detective`).
 
-**Every command below is run from the repo root**, the folder that contains `Makefile`, `PLAN.md` and `scripts/`. The scripts also find the repo root by themselves, but staying in the root keeps paths like `results/...` simple.
+**Run every command below from the repo root**, the folder that contains `Makefile`, `PLAN.md` and `scripts/`. The scripts find the repo root by themselves, but staying in the root keeps paths like `results/...` simple.
 
-## Before every measurement run
-- Plugged in; power mode "Best performance" (Windows) or `performance` governor (Ubuntu, optional).
-- Close browser, chat, Teams/Zoom, updates, cloud sync. Do not touch the laptop during the run.
-- Same logical CPU for both OSes where possible.
+## First time on a new machine
+1. Install the tools and clone the repo (section A or B).
+2. Copy `machines/TEMPLATE.md` to `machines/<machine>.md` and fill it in, including the invariant-TSC check.
+3. Run the setup check, then the first E2 run and plot.
+4. Commit the results (section C).
+
+Before every measurement run, follow the measurement rules in [PLAN.md §5](../PLAN.md#5-measurement-rules-follow-on-every-run).
 
 ## A. Ubuntu
 
@@ -25,7 +28,7 @@ sudo apt install -y build-essential git python3 python3-pandas python3-matplotli
 | `python3`, `python3-pandas`, `python3-matplotlib` | analysis and plots |
 | `python3-pytest` | simulator tests (optional; `make test` works without it) |
 
-Later (branch experiments, optional cross-check of mispredict counts): `sudo apt install linux-tools-common linux-tools-generic` for `perf`.
+For the branch experiments (mispredict-count cross-check): `sudo apt install linux-tools-common linux-tools-generic` for `perf`.
 
 **Get the code and check the setup**
 ```bash
@@ -37,19 +40,21 @@ make test
 ```
 Clone from GitHub inside Ubuntu (do not use the Windows copy of the folder).
 
+**Turbo.** Some Ubuntu installs start with turbo off (`cat /sys/devices/system/cpu/intel_pstate/no_turbo` prints `1`). Turn it on before measuring with `echo 0 | sudo tee /sys/devices/system/cpu/intel_pstate/no_turbo`, and record it in the machine file.
+
 **Which CPU to pin to.** Check whether the CPU is hybrid (12th-gen Intel or newer, or Core Ultra: P-cores plus E-cores):
 ```bash
 lscpu | grep "Model name"
 lscpu -e          # columns CPU, CORE, MAXMHZ: P-cores have the highest MAXMHZ and appear in pairs (hyper-threads)
 ```
-Pick one logical CPU on a P-core. On an older non-hybrid CPU any number works (use 2).
+Pick one logical CPU on a P-core. On a non-hybrid CPU any number works. Use the same physical core on both OSes where you can.
 
 **Run E2 and plot** (from the repo root)
 ```bash
-scripts/run_cache_latency.sh thinkpad-ubuntu 2
-python3 analysis/plot_latency.py results/thinkpad-ubuntu/cache_latency_<timestamp>.csv --mark L1=48K --mark L2=1M --out results/thinkpad-ubuntu/plot.png
+scripts/run_cache_latency.sh thinkpad-ubuntu 1
+python3 analysis/plot_latency.py results/thinkpad-ubuntu/cache_latency_<timestamp>.csv --mark L1=32K --mark L2=256K --mark L3=4M --out results/thinkpad-ubuntu/plot.png
 ```
-Use the real file name for `<timestamp>`, and put the ground-truth sizes from `results/thinkpad-ubuntu/ground_truth.txt` in the `--mark` options.
+Use the real file name for `<timestamp>`. The `--mark` sizes are the ThinkPad's; on another machine take them from `results/<machine>-ubuntu/ground_truth.txt`.
 
 ## B. Windows (MSYS2 + PowerShell)
 
@@ -59,28 +64,30 @@ Use the real file name for `<timestamp>`, and put the ground-truth sizes from `r
    pacman -Syu                      # may ask you to close the window; reopen UCRT64 and repeat once
    pacman -S --needed mingw-w64-ucrt-x86_64-gcc make
    ```
-3. Add `C:\msys64\ucrt64\bin` to your **Windows PATH** (Start, "Edit environment variables for your account", Path, New). Open a **new** PowerShell.
+3. Add `C:\msys64\ucrt64\bin` to your **Windows PATH** (Start, "Edit environment variables for your account", Path, New), **above** any other folder that contains MinGW or Git DLLs. Open a **new** PowerShell.
 4. From the repo root in PowerShell, check everything:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\check_setup.ps1
    ```
-   It reports what is missing, compiles the benchmark, runs a tiny sweep, and shows whether you are plugged in.
+   It reports what is missing, compiles the benchmark (`scripts\build.ps1`, flags from the Makefile), runs a tiny sweep, and shows whether you are plugged in.
 5. Run the real thing:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name thinkpad-windows -Cpu 2
    ```
    It writes `ground_truth.txt` and the CSV into `results\thinkpad-windows\`.
 6. **Which CPU:** on hybrid Intel CPUs, Windows normally numbers the P-core threads first (0 to 2 x P-cores - 1). Use one of those.
-7. **Plotting:** simplest is to commit the CSV from Windows, `git pull` in Ubuntu, and plot there.
-8. **Ground truth on Windows:** the script's `Win32_CacheMemory` section can be empty. Also read L1/L2/L3 from **CPU-Z** (Caches tab) or Sysinternals **Coreinfo** (`coreinfo -c`), and copy the numbers into `machines/thinkpad.md`.
+7. **Plotting:** commit the CSV from Windows, `git pull` in Ubuntu, and plot there; or install Python with `pandas` and `matplotlib` on Windows.
+8. **Ground truth on Windows:** the script's `Win32_CacheMemory` section can be empty. Also read L1/L2/L3 from **CPU-Z** (Caches tab) or Sysinternals **Coreinfo** (`coreinfo -c`), and copy the numbers into `machines/<machine>.md`.
 
 ## C. After each run
 1. Open `ground_truth.txt` and check it has no hostname, username or serial number.
-2. `git add results machines && git commit -m "E2: ThinkPad Ubuntu run" && git push`
-3. Add a line to `docs/research-notes.md`: what you saw (knees at what sizes, any surprises) and anything odd (noise, throttling).
+2. Commit the results on a branch, following [CONVENTIONS.md §9](../CONVENTIONS.md#9-git), e.g. `chore(results): add E2 ThinkPad Ubuntu run`.
+3. Add a row to `docs/research-notes.md`: what you saw (knees at what sizes, any surprises) and anything odd (noise, throttling).
+4. Update the Status column in PLAN.md §4 if the experiment's state changed.
 
 ## Troubleshooting
 - `gcc: command not found` on Windows: PATH not set, or the PowerShell window was opened before you changed it.
+- gcc on Windows exits with code 1 and prints nothing: `cc1.exe` loaded a wrong DLL (for example `libzstd.dll` from Git's `mingw64\bin`). Move `C:\msys64\ucrt64\bin` above that folder in PATH.
 - "running scripts is disabled": use the `powershell -ExecutionPolicy Bypass -File ...` form shown above.
 - `warning: could not pin to CPU n`: that CPU number does not exist. Use `nproc` (Ubuntu) to see the count.
 - Curves that look wildly different between runs: laptop on battery, thermal throttling, or background apps. Rerun after closing everything.
