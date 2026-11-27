@@ -1,11 +1,11 @@
 # CPU Detective - build and test
-# Works with GNU make on Linux, macOS, and Windows (MinGW / MSYS2 / WSL).
+# Works with GNU make on Linux and on Windows (MSYS2). CFLAGS and LDLIBS here are the single source of
+# build flags: scripts/build.ps1 reads them from this file.
 CC     ?= gcc
 CFLAGS ?= -O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE
 LDLIBS ?= -lm
 
 BENCHES := build/bench_cache_latency
-# add new benchmarks here, e.g. build/bench_assoc build/bench_branch
 
 .PHONY: all clean test
 all: $(BENCHES)

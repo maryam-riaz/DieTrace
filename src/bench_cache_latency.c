@@ -13,7 +13,7 @@
  *   build/bench_cache_latency [--min-kb 4] [--max-kb 65536] [--per-doubling 4]
  *                             [--stride 64] [--reps 7] [--pin 0] [--timer tsc|wall] [--out file.csv]
  *
- * Timing: rdtscp + lfence (default on x86, as in the proposal) or the OS wall clock (--timer wall).
+ * Timing: rdtscp + lfence (default, as in the proposal) or the OS wall clock (--timer wall) as a cross-check.
  * Output CSV columns: size_bytes, nodes, stride, ns_min, ns_median, cycles_min, ghz_local
  * (ghz_local = core clock measured right after that data point; cycles_min = ns_min x ghz_local)
  * Lines starting with '#' are metadata (read with pandas comment='#').
@@ -64,14 +64,13 @@ static void **build_chain(char *buf, size_t nodes, size_t stride) {
     return start;
 }
 
-static int    use_tsc = CPUD_HAVE_TSC;   /* rdtscp timing (default on x86) or OS wall clock */
+static int    use_tsc = 1;              /* rdtscp timing (default) or OS wall clock */
 static double tsc_rate_ghz = 0.0;        /* TSC ticks per ns, set in main when use_tsc */
 
 /* Follow the chain `hops` times; returns ns per hop. */
 static double chase(void **start, long hops) {
     void **p = start;
     double ns;
-#if CPUD_HAVE_TSC
     if (use_tsc) {
         uint64_t c0 = tsc_begin();
         for (long i = 0; i < hops; i++) p = (void **)*p;  /* each load depends on the previous one */
@@ -80,7 +79,6 @@ static double chase(void **start, long hops) {
         ns = (double)(c1 - c0) / tsc_rate_ghz;
         return ns / (double)hops;
     }
-#endif
     double t0 = now_ns();
     for (long i = 0; i < hops; i++) p = (void **)*p;
     DO_NOT_OPTIMIZE(p);
@@ -104,7 +102,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--out")          && i + 1 < argc) out_path = argv[++i];
         else if (!strcmp(argv[i], "--timer")        && i + 1 < argc) {
             const char *t = argv[++i];
-            if      (!strcmp(t, "tsc"))  use_tsc = CPUD_HAVE_TSC;
+            if      (!strcmp(t, "tsc"))  use_tsc = 1;
             else if (!strcmp(t, "wall")) use_tsc = 0;
             else { fprintf(stderr, "--timer must be tsc or wall\n"); return 2; }
         }
@@ -117,9 +115,7 @@ int main(int argc, char **argv) {
     if (pinned != 0) fprintf(stderr, "warning: could not pin to CPU %d (results may be noisier)\n", pin);
 
     double ghz = estimate_ghz();                          /* real core clock (for converting ns to cycles) */
-#if CPUD_HAVE_TSC
     if (use_tsc) tsc_rate_ghz = tsc_ghz();                /* constant TSC rate (for converting ticks to ns) */
-#endif
     FILE *out = out_path ? fopen(out_path, "w") : stdout;
     if (!out) { perror("fopen"); return 1; }
     fprintf(out, "# bench=cache_latency stride=%zu reps=%d pinned_cpu=%d pin_ok=%d timer=%s tsc_ghz=%.4f cpu_ghz_est=%.3f\n",
@@ -148,7 +144,7 @@ int main(int argc, char **argv) {
 
         double ghz_local = estimate_ghz_n(1000000L, 2);   /* core clock right now, so a clock change mid-run is visible */
         fprintf(out, "%zu,%zu,%zu,%.4f,%.4f,%.2f,%.3f\n", size, nodes, stride, samples[0], samples[reps / 2],
-                samples[0] * ghz_local, ghz_local);       /* cycles = ns x local core GHz (0 if clock unknown) */
+                samples[0] * ghz_local, ghz_local);       /* cycles = ns x local core GHz */
         fflush(out);
     }
 

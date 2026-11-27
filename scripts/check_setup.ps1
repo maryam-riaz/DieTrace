@@ -70,9 +70,8 @@ if (-not $py) {
 # build and run test
 Write-Host "`nBuild and run test (compiles the benchmark, runs a very short sweep)"
 if ($gcc) {
-    New-Item -ItemType Directory -Force -Path "build" | Out-Null
     $exe = "build\check_bench.exe"
-    $cc = & gcc -O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -D__USE_MINGW_ANSI_STDIO=1 -Isrc src\bench_cache_latency.c -o $exe -lm 2>&1
+    $cc = & (Join-Path $PSScriptRoot "build.ps1") -Source src\bench_cache_latency.c -Out $exe 2>&1
     if ($LASTEXITCODE -eq 0) {
         Show-Ok "compile" "src\bench_cache_latency.c built"
         $res = & $exe --min-kb 16 --max-kb 128 --per-doubling 1 --reps 3 --pin 0 2>&1 | ForEach-Object { "$_" }

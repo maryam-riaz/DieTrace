@@ -28,7 +28,6 @@ Do not put serial numbers, usernames or hostnames in this repo.
 | L3 | | | | |
 
 How to get it
-- Linux: `lscpu`, `cat /sys/devices/system/cpu/cpu0/cache/index*/{level,type,size,ways_of_associativity,coherency_line_size}` (scripts/run_cache_latency.sh saves this automatically)
-- Windows: Sysinternals `coreinfo -c`, or CPU-Z (Caches tab), or Task Manager > Performance > CPU
-- macOS: `sysctl hw.l1dcachesize hw.l2cachesize hw.cachelinesize` (Apple Silicon reports per-core-type values with `hw.perflevel0.*`)
+- Linux: `lscpu`, `cat /sys/devices/system/cpu/cpu0/cache/index*/{level,type,size,ways_of_associativity,coherency_line_size}` (`scripts/run_cache_latency.sh` saves this automatically)
+- Windows: Sysinternals `coreinfo -c`, or CPU-Z (Caches tab), or Task Manager > Performance > CPU (`scripts\run_cache_latency.ps1` saves what Windows reports)
 - Any OS: the CPU's page on WikiChip / the vendor spec sheet (cite the URL)

@@ -14,7 +14,7 @@ mkdir -p "$OUT"
 
 make -s all
 
-# Ground truth (Linux). On Windows/macOS fill machines/<name>.md by hand - see machines/TEMPLATE.md.
+# Ground truth from Linux sysfs (scripts/run_cache_latency.ps1 does the same on Windows).
 {
   echo "## lscpu"; lscpu 2>/dev/null || echo "lscpu not available"
   echo; echo "## sysfs cache description (cpu$PIN)"
@@ -24,6 +24,6 @@ make -s all
   done
 } > "$OUT/ground_truth.txt" 2>&1 || true
 
-# Plug in the charger, close other apps, and do not touch the machine while this runs.
+# Follow the measurement rules in PLAN.md section 5 before and during the run.
 build/bench_cache_latency --pin "$PIN" --out "$OUT/cache_latency_$(date +%Y%m%d_%H%M).csv" "$@"
 echo "done -> $OUT"

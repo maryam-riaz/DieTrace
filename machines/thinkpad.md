@@ -14,7 +14,7 @@ Do not put serial numbers, usernames or hostnames in this repo.
 | Logical CPU used for pinning | Windows: 2. Ubuntu: 1 (same physical core 1, as far as the numbering shows: Ubuntu CPUs 1 and 3 are the two threads of core 1) |
 | OS + version | Windows 11 Pro 10.0.21996; Ubuntu 24.04 |
 | Compiler + version + flags | Windows: gcc 16.2.0 (MSYS2 UCRT64), `-O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -D__USE_MINGW_ANSI_STDIO=1`. Ubuntu: gcc 13.3.0, `-O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE` |
-| Power mode / plugged in? | Windows: Balanced plan, plugged in (first run; rerun planned). Ubuntu: power profile `performance`, governor `performance`, plugged in |
+| Power mode / plugged in? | Windows: **Balanced** plan, plugged in (both the 22 Nov run and the 23 Nov rerun; PLAN.md section 5 asks for Best performance, so rerun). Ubuntu: power profile `performance`, governor `performance`, plugged in |
 | Turbo | Windows: on (core clock about 4.05 GHz). Ubuntu: **off by default** (`intel_pstate/no_turbo = 1`, clock stuck at 2.1 GHz); enabled with `echo 0 \| sudo tee /sys/devices/system/cpu/intel_pstate/no_turbo` before the main run (about 4.08 GHz). Always record the clock with every run. |
 | Running natively or in a VM / WSL? | Native on both OSes (dual boot) |
 | Invariant TSC? | Yes: `constant_tsc` and `nonstop_tsc` flags present (Ubuntu `/proc/cpuinfo`; same hardware on Windows). TSC rate 2.592 GHz |
@@ -29,9 +29,3 @@ Do not put serial numbers, usernames or hostnames in this repo.
 | L3 | 4 MB shared (4096 sets) | 64 B | 16 | Ubuntu sysfs |
 
 The Windows tool output (`Win32_CacheMemory`) agrees: it reports totals over both cores (L1 128 KB = 2 x (32 KB data + 32 KB instruction), L2 512 KB = 2 x 256 KB), with matching associativity codes.
-
-## How to get the same information on another machine
-- Linux: `lscpu`, `cat /sys/devices/system/cpu/cpu0/cache/index*/{level,type,size,ways_of_associativity,coherency_line_size}` (scripts/run_cache_latency.sh saves this automatically)
-- Windows: Sysinternals `coreinfo -c`, or CPU-Z (Caches tab), or Task Manager > Performance > CPU; scripts\run_cache_latency.ps1 saves what Windows reports
-- macOS: `sysctl hw.l1dcachesize hw.l2cachesize hw.cachelinesize`
-- Any OS: the CPU's page on WikiChip / the vendor spec sheet (cite the URL)
