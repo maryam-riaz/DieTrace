@@ -39,6 +39,11 @@ One short entry per design decision: what we chose, what else we considered, why
 - **Considered:** keeping aarch64 and macOS code paths (Apple Silicon laptops).
 - **Why:** the harness is built on `rdtscp`, and the proposal names Intel machines. Code for platforms we never run cannot be tested, so it is not kept.
 
+## D9 - Windows runs keep the default security settings (VBS / hypervisor)
+- **Chosen:** measure Windows as it is installed. Do not turn off virtualization-based security (VBS), Memory Integrity or the hypervisor for measurements. Record their state with every run (`scripts\run_cache_latency.ps1` saves the VBS status in `ground_truth.txt`; note Memory Integrity in `machines/<machine>.md`).
+- **Considered:** turning the hypervisor off for "bare-metal" Windows numbers (tried on the T480, 2026-11-28, see `docs/research-notes.md`).
+- **Why:** on current Windows 11 the hypervisor is kept running by several features (Windows Hello Enhanced Sign-in Security, WSL2, Memory Integrity). Turning it off needs admin changes, a reboot and a PIN reset, and some drivers then stop Memory Integrity coming back on. The default setup is also what real users run. In the report, VBS is described as a Windows feature we measured with: security that costs some speed, because with Windows on a hypervisor every TLB miss walks two levels of page tables. Our own data does not isolate this cost (no hypervisor-off run), so the report states it as an expected effect with a literature reference, not as a measured number.
+
 ## Open decisions (fill in, then move up into numbered entries)
 - [ ] Success criteria for "inferred matches ground truth" (see PLAN.md section 6)
 - [ ] Whether to include E7 (mispredict penalty), which the proposal does not list
