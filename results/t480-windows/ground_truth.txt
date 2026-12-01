@@ -1,0 +1,63 @@
+﻿## Win32_Processor
+
+
+Name                      : Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+MaxClockSpeed             : 1896
+L2CacheSize               : 1024
+L3CacheSize               : 6144
+
+
+
+
+## Win32_CacheMemory (may be empty or incomplete on some machines; fill machines/<name>.md from CPU-Z or Coreinfo too)
+
+
+Purpose       : L1 Cache
+Level         : 3
+InstalledSize : 256
+MaxCacheSize  : 256
+Associativity : 7
+CacheType     : 5
+LineSize      : 
+BlockSize     : 1024
+
+Purpose       : L2 Cache
+Level         : 4
+InstalledSize : 1024
+MaxCacheSize  : 1024
+Associativity : 5
+CacheType     : 5
+LineSize      : 
+BlockSize     : 1024
+
+Purpose       : L3 Cache
+Level         : 5
+InstalledSize : 6144
+MaxCacheSize  : 6144
+Associativity : 9
+CacheType     : 5
+LineSize      : 
+BlockSize     : 1024
+
+
+
+
+## OS
+
+
+Caption     : Microsoft Windows 11 Pro
+Version     : 10.0.26200
+BuildNumber : 26200
+
+
+
+
+## Power plan
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+## Power mode (slider, on AC)
+Best performance
+## Virtualization-based security (Hyper-V under Windows changes TLB behaviour; see docs/decisions.md D7)
+VBS status: 2 (0 off, 1 enabled but not running, 2 running)

@@ -41,6 +41,18 @@ $gt += "## OS"
 try { $gt += (Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version, BuildNumber | Out-String) } catch { $gt += "unavailable: $_" }
 $gt += "## Power plan"
 try { $gt += (powercfg /getactivescheme | Out-String) } catch { $gt += "unavailable: $_" }
+# Windows 11 power-mode slider. It is stored apart from the plan, so powercfg shows "Balanced" even on Best performance.
+$gt += "## Power mode (slider, on AC)"
+$modes = @{ "ded574b5-45a0-4f42-8737-46345c09c238" = "Best performance"; "961cc777-2547-4f9d-8174-7d86181b8a7a" = "Best power efficiency"; "00000000-0000-0000-0000-000000000000" = "Balanced" }
+try {
+    $overlay = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes" -ErrorAction Stop).ActiveOverlayAcPowerScheme
+    if ($modes.ContainsKey("$overlay")) { $gt += $modes["$overlay"] } else { $gt += "unknown ($overlay)" }
+} catch { $gt += "unavailable: $_" }
+$gt += "## Virtualization-based security (Hyper-V under Windows changes TLB behaviour; see docs/decisions.md D7)"
+try {
+    $dg = Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction Stop
+    $gt += "VBS status: $($dg.VirtualizationBasedSecurityStatus) (0 off, 1 enabled but not running, 2 running)"
+} catch { $gt += "unavailable: $_" }
 $gt | Set-Content -Encoding utf8 "$outDir\ground_truth.txt"
 
 # Run E2

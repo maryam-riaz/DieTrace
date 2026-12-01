@@ -14,6 +14,7 @@ Titles and authors are from memory: **search for each one, confirm the details, 
 
 ## Measurement rigor
 - Mytkowicz et al., "Producing wrong data without doing anything obviously wrong!", ASPLOS 2009. How innocent environment changes bias results. Cite this in the methodology section.
+- Bhargava et al., "Accelerating two-dimensional page walks for virtualized systems", ASPLOS 2008. Why a TLB miss costs more under a hypervisor (nested page tables). Cite it for the VBS discussion (decision D9).
 - Linux `perf_event_open(2)` man page: hardware counters for cache misses and branch mispredictions (ground truth for the branch experiments).
 
 ## Ground truth for comparison
