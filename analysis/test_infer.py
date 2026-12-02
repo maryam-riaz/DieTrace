@@ -5,7 +5,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from infer import associativity, branch_history, cache_levels, line_size, tlb  # noqa: E402
+from infer import associativity, branch_history, cache_levels, line_size, miss_rate, prefetch, replacement, tlb  # noqa: E402
 
 
 def e2_curve(levels, mem, per_doubling=4, lo_kb=4, hi_kb=65536):
@@ -74,3 +74,29 @@ def test_tlb_entries_and_costs():
     assert r["stlb_entries"] == 1448
     assert r["stlb_hit_cycles"] == 9.0
     assert r["walk_cycles"] == 40.0
+
+
+def test_prefetch_hidden_share_and_reach():
+    rows = [{"pattern": "stride", "stride_bytes": s, "cycles_min": c}
+            for s, c in ((64, 20.0), (128, 60.0), (256, 100.0), (512, 160.0), (1024, 250.0))]
+    rows += [{"pattern": "down", "stride_bytes": 64, "cycles_min": 25.0},
+             {"pattern": "random", "stride_bytes": 0, "cycles_min": 400.0}]
+    r = prefetch(pd.DataFrame(rows))
+    assert r["hidden"][64] == 0.95
+    assert r["down_hidden"] == 1 - 25.0 / 400.0
+    assert r["reach_bytes"] == 512                 # 160/400 = 40 % left, 60 % hidden; 1024 B: 37.5 % hidden
+
+
+def test_replacement_picks_the_policy_that_generated_the_data():
+    seqs = [list(range(n)) for n in range(1, 13)]
+    for t in (1, 2, 3, 4, 6):
+        seq = []
+        for r in range(2):
+            seq += list(range(8)) + list(range(t)) + [8 + r]
+        seqs.append(seq)
+    for policy in ("lru", "plru"):
+        rows = [{"sequence": " ".join(map(str, s)), "cycles_min": 4.0 + 8.0 * miss_rate(s, 8, policy)} for s in seqs]
+        r = replacement(pd.DataFrame(rows), 8)
+        assert r["best"] == policy
+        hit, miss = r["fit"][policy]
+        assert abs(hit - 4.0) < 1e-6 and abs(miss - 12.0) < 1e-6

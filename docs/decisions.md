@@ -64,5 +64,15 @@ One short entry per design decision: what we chose, what else we considered, why
 - **Considered:** one PR and one run per experiment.
 - **Why:** one suite run per OS keeps every experiment under the same recorded conditions, and two CPUs on two OSes each gives both the cross-CPU and the cross-OS comparison (proposal Objective 1).
 
+## D14 - E8 measures the hidden share of the memory latency, one load per line
+- **Chosen:** a dependent chain over 64 MB with one node per 64 B line, in ascending orders with strides of 64 B to 8 KB, descending, and random. Hidden share = 1 - cost / random cost; the reach is the largest stride with at least half hidden.
+- **Considered:** timing independent loads (bandwidth) per pattern, as in the PLAN.md row.
+- **Why:** with dependent loads the core cannot overlap misses itself, so any speed-up over random order comes from the prefetchers alone. One load per line keeps E8 separate from E3, where several loads share a line.
+
+## D15 - E9 picks the policy whose simulated miss rates fit the measured costs best
+- **Chosen:** dependent loads replay 49 fixed sequences in one L1 set (lines 4 KB apart): cyclic, hot lines plus a cold pool, and fill-then-re-touch sequences. Each sequence is simulated under true LRU, tree pseudo-LRU and random (`sim/cache_sim.py`), and a line cost = hit + (miss - hit) x predicted miss rate is fitted per policy; the smallest RMS error wins.
+- **Considered:** timing single loads to see which line was evicted (PLAN.md row): hit and miss differ by only about 8 cycles, less than the timer overhead.
+- **Why:** averaging millions of loads per sequence makes the cost precise, and the fit also returns the hit and miss costs, which must agree with the L1 and L2 latencies from E2 (a built-in check). The re-touch sequences were chosen in the simulator because LRU and tree-PLRU predict clearly different miss rates for them (for example 80 vs 50 percent). Limited to L1: L2 and L3 sets depend on physical addresses.
+
 ## Open decisions (fill in, then move up into numbered entries)
 - [ ] Success criteria for "inferred matches ground truth" (see PLAN.md section 6; `analysis/report.py` applies the proposed ones)

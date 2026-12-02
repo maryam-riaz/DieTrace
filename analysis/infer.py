@@ -28,11 +28,24 @@ E5 tlb(): extra = pages - lines (translation cost). The L1 dTLB holds the larges
 first exceeds TLB_STEP cycles. The STLB hit cost is the median extra for n = 2 to 4 x dTLB entries;
 the STLB holds the largest n before extra first exceeds twice that. Page walk cost = extra at the
 largest n.
+
+E8 prefetch(): hidden share of a pattern = 1 - cost / random cost. The prefetch reach is the largest
+ascending stride with at least HIDDEN (half) of the latency hidden.
+
+E9 replacement(): every measured sequence is replayed in a one-set cache under each policy
+(sim/cache_sim.py) to get its predicted miss rate m. A least-squares line cost = hit + (miss - hit) x m
+is fitted per policy; the policy with the smallest RMS error explains the data best, and the line
+gives its hit and miss costs. Random replacement is averaged over RANDOM_SEEDS seeds.
 """
 import argparse
 import math
+import os
+import sys
 
 import pandas as pd
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sim"))
+from cache_sim import POLICIES, Cache  # noqa: E402
 
 FLAT = 0.08     # neighbouring points within 8 percent belong to the same plateau
 MERGE = 0.25    # plateaus within 25 percent of each other are the same level
@@ -40,6 +53,9 @@ MIN_POINTS = 3  # a plateau needs at least this many points
 SPIKE = 1.3     # a cost this many times the baseline counts as a step
 LEARNED = 0.10  # E6: a pattern counts as learned while under 10 percent of its branches mispredict
 TLB_STEP = 3.0  # E5: extra cycles per load that count as TLB misses
+HIDDEN = 0.5    # E8: a stride counts as prefetched when at least half the latency is hidden
+RANDOM_SEEDS = 8
+POLICY_NAMES = {"lru": "true LRU", "plru": "tree pseudo-LRU", "random": "random"}
 
 
 def read_bench_csv(path):
@@ -153,6 +169,53 @@ def tlb(df):
             "walk_cycles": float(extra.iloc[-1]), "extra": extra}
 
 
+def prefetch(df):
+    """E8: {'random_cycles', 'hidden' (Series by stride, ascending patterns), 'down_hidden', 'reach_bytes'}."""
+    rnd = float(df.loc[df["pattern"] == "random", "cycles_min"].iloc[0])
+    asc = df[df["pattern"] == "stride"].set_index("stride_bytes")["cycles_min"].sort_index()
+    hidden = 1 - asc / rnd
+    down = 1 - float(df.loc[df["pattern"] == "down", "cycles_min"].iloc[0]) / rnd
+    reach = hidden.index[hidden >= HIDDEN]
+    return {"random_cycles": rnd, "hidden": hidden, "down_hidden": down,
+            "reach_bytes": int(reach.max()) if len(reach) else None}
+
+
+def miss_rate(seq, ways, policy):
+    """Steady-state miss rate of `seq` (line numbers, repeated) in one set of `ways` ways."""
+    periods = max(20, 3000 // len(seq))
+    seeds = RANDOM_SEEDS if policy == "random" else 1
+    total = 0.0
+    for seed in range(1, seeds + 1):
+        c = Cache(ways * 64, 64, ways, policy=policy, seed=seed)
+        for p in range(periods):
+            if p == periods // 5:                 # the first fifth is warm-up
+                c.reset_stats()
+            for line in seq:
+                c.access(line * 64)
+        total += c.misses / (c.hits + c.misses)
+    return total / seeds
+
+
+def replacement(df, ways):
+    """E9: {'best', 'rms' {policy: cycles}, 'fit' {policy: (hit, miss)}, 'predicted' {policy: [m]}, 'measured'}."""
+    seqs = [[int(x) for x in str(s).split()] for s in df["sequence"]]
+    y = list(df["cycles_min"])
+    rms, fit, predicted = {}, {}, {}
+    for policy in POLICIES:
+        if policy == "plru" and ways & (ways - 1):
+            continue                               # tree PLRU needs a power-of-two number of ways
+        m = [miss_rate(s, ways, policy) for s in seqs]
+        mm, my = sum(m) / len(m), sum(y) / len(y)
+        var = sum((a - mm) ** 2 for a in m)
+        slope = sum((a - mm) * (b - my) for a, b in zip(m, y)) / var if var else 0.0
+        hit = my - slope * mm
+        rms[policy] = math.sqrt(sum((b - hit - slope * a) ** 2 for a, b in zip(m, y)) / len(y))
+        fit[policy] = (hit, hit + slope)
+        predicted[policy] = m
+    best = min(rms, key=rms.get)
+    return {"best": best, "rms": rms, "fit": fit, "predicted": predicted, "measured": y}
+
+
 def _fmt_size(b):
     return f"{b / 1048576:.1f} MB" if b >= 1048576 else f"{b / 1024:.0f} KB"
 
@@ -184,6 +247,16 @@ def main():
             r = tlb(df)
             print(f"  L1 dTLB {r['dtlb_entries']} entries; STLB {r['stlb_entries']} entries "
                   f"(hit +{r['stlb_hit_cycles']:.1f} cycles); page walk +{r['walk_cycles']:.1f} cycles at the largest n")
+        elif bench == "prefetch":
+            r = prefetch(df)
+            print(f"  hidden: sequential {100 * r['hidden'].iloc[0]:.0f}%, descending {100 * r['down_hidden']:.0f}%; "
+                  f"strides up to {r['reach_bytes']} B have at least half the latency hidden")
+        elif bench == "replacement":
+            r = replacement(df, int(meta["ways"]))
+            errs = ", ".join(f"{POLICY_NAMES[p]} {v:.2f}" for p, v in r["rms"].items())
+            hit, miss = r["fit"][r["best"]]
+            print(f"  L1d replacement: {POLICY_NAMES[r['best']]} (RMS error in cycles: {errs}); "
+                  f"fitted hit {hit:.1f}, miss {miss:.1f} cycles")
         else:
             print("  no inference for this benchmark")
 

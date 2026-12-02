@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from infer import LEARNED  # noqa: E402
+from infer import HIDDEN, LEARNED, POLICY_NAMES  # noqa: E402
 
 
 def _finish(fig, out):
@@ -121,4 +121,54 @@ def branch_history(df, out, inferred):
         ax.grid(True, which="both", alpha=0.3)
     fig.suptitle(f"E6: learned up to P = {inferred['learned_period']}; "
                  f"E7: misprediction penalty {inferred['penalty_cycles']:.1f} cycles")
+    _finish(fig, out)
+
+
+def prefetch(df, out, inferred):
+    """E8: left, cycles per load for each ascending stride (descending and random as lines);
+    right, the share of the random-access latency the prefetchers hide."""
+    asc = df[df["pattern"] == "stride"].sort_values("stride_bytes")
+    down = float(df.loc[df["pattern"] == "down", "cycles_min"].iloc[0])
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.2))
+    a1.plot(asc["stride_bytes"], asc["cycles_min"], marker="o", ms=4, label="ascending, stride d")
+    a1.axhline(down, color="tab:green", ls=":", lw=1, label="descending, 64 B")
+    a1.axhline(inferred["random_cycles"], color="gray", ls="--", lw=0.8, label="random order")
+    a1.set_ylabel("core cycles per load")
+    a1.set_ylim(bottom=0)
+    a1.legend()
+    a2.plot(inferred["hidden"].index, 100 * inferred["hidden"], marker="o", ms=4)
+    a2.axhline(100 * HIDDEN, color="gray", ls=":", lw=0.8)
+    a2.axvline(4096, color="gray", ls="--", lw=0.8)
+    a2.text(4096, 0.95, " 4 KB page", transform=a2.get_xaxis_transform(), fontsize=8, color="gray")
+    a2.set_ylabel("latency hidden by prefetchers (%)")
+    a2.set_ylim(0, 100)
+    for ax in (a1, a2):
+        ax.set_xscale("log", base=2)
+        ax.set_xlabel("stride d (bytes)")
+        ax.grid(True, which="both", alpha=0.3)
+    fig.suptitle(f"E8: prefetchers hide {100 * inferred['hidden'].iloc[0]:.0f}% of the latency for sequential access; "
+                 f"at least half up to {inferred['reach_bytes']} B strides")
+    _finish(fig, out)
+
+
+def replacement(df, out, inferred):
+    """E9: measured cycles vs the miss rate each policy predicts, one panel per policy, with the fitted line."""
+    policies = list(inferred["rms"])
+    fig, axes = plt.subplots(1, len(policies), figsize=(4.4 * len(policies), 4.2), sharey=True)
+    y = inferred["measured"]
+    for ax, p in zip(axes, policies):
+        m = inferred["predicted"][p]
+        for kind in dict.fromkeys(df["kind"]):
+            idx = [i for i, k in enumerate(df["kind"]) if k == kind]
+            ax.scatter([m[i] for i in idx], [y[i] for i in idx], s=14, label=kind)
+        hit, miss = inferred["fit"][p]
+        ax.plot([0, 1], [hit, miss], color="black", lw=0.8)
+        best = " (best)" if p == inferred["best"] else ""
+        ax.set_title(f"{POLICY_NAMES[p]}{best}: RMS error {inferred['rms'][p]:.2f} cycles", fontsize=9)
+        ax.set_xlabel("predicted miss rate")
+        ax.set_xlim(-0.05, 1.05)
+        ax.grid(True, alpha=0.3)
+    axes[0].set_ylabel("measured core cycles per load")
+    axes[0].legend(fontsize=8)
+    fig.suptitle("E9: L1d replacement policy. Each dot is one access sequence in one L1 set.")
     _finish(fig, out)

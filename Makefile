@@ -5,7 +5,7 @@ CC     ?= gcc
 CFLAGS ?= -O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE
 LDLIBS ?= -lm
 
-BENCHES := build/bench_cache_latency build/bench_line_size build/bench_branch_history build/bench_associativity build/bench_tlb
+BENCHES := build/bench_cache_latency build/bench_line_size build/bench_branch_history build/bench_associativity build/bench_tlb build/bench_prefetch build/bench_replacement
 TOOLS   := build/cpu_info
 
 .PHONY: all clean test

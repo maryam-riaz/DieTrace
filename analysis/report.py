@@ -216,6 +216,25 @@ def main():
         plots.branch_history(runs["branch_history"][-1][2], os.path.join(out_dir, "e6_branch_history.png"), res[-1])
         sections.append(("E6 and E7: branch predictor", "e6_branch_history.png", runs["branch_history"][-1][0]))
 
+    if "prefetch" in runs:
+        res = [infer.prefetch(df) for _, _, df in runs["prefetch"]]
+        rows.append(("Latency hidden by prefetchers, sequential / descending (E8)",
+                     spread([r["hidden"].iloc[0] * 100 for r in res], lambda v: f"{v:.0f}%") + " / " +
+                     spread([r["down_hidden"] * 100 for r in res], lambda v: f"{v:.0f}%"), "-", "-"))
+        rows.append(("Largest stride with at least half hidden (E8)", spread([r["reach_bytes"] for r in res], lambda v: f"{v:.0f} B"), "-", "-"))
+        plots.prefetch(runs["prefetch"][-1][2], os.path.join(out_dir, "e8_prefetch.png"), res[-1])
+        sections.append(("E8: hardware prefetchers", "e8_prefetch.png", runs["prefetch"][-1][0]))
+
+    if "replacement" in runs:
+        res = [infer.replacement(df, int(m["ways"])) for _, m, df in runs["replacement"]]
+        bests = [r["best"] for r in res]
+        top = max(set(bests), key=bests.count)
+        errs = ", ".join(f"{infer.POLICY_NAMES[p]} {v:.2f}" for p, v in res[-1]["rms"].items())
+        rows.append(("L1d replacement policy (E9)", f"{infer.POLICY_NAMES[top]} (best fit in {bests.count(top)} of {len(bests)} runs; "
+                     f"RMS error in cycles, last run: {errs})", "-", "-"))
+        plots.replacement(runs["replacement"][-1][2], os.path.join(out_dir, "e9_replacement.png"), res[-1])
+        sections.append(("E9: L1d replacement policy", "e9_replacement.png", runs["replacement"][-1][0]))
+
     clocks = [float(m["cpu_ghz_est"]) for lst in runs.values() for _, m, _ in lst if "cpu_ghz_est" in m]
     md = [f"# CPU Detective report: {name}", "",
           f"- CPU: {cpu_name(machine_md)} (machine file: `machines/{machine}.md`)",
