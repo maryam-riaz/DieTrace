@@ -14,6 +14,11 @@ E3 line_size(): split method: the offsets where a load costs SPIKE x the median 
 the line size is the median gap between them. pair method: the smallest d whose cost per load is
 SPIKE x the d = 8 cost is the unit fetched from DRAM (the line, or a line pair if the adjacent-line
 prefetcher is on).
+
+E6/E7 branch_history(): baseline = median cost of the periodic patterns with period 8 to 64 (learned
+by any modern predictor). Misprediction rate = (cost - baseline) / penalty, with penalty =
+2 x (random - baseline) because a random pattern mispredicts about half the time (E7). The learned
+length is the longest period before the rate first goes above LEARNED (10 percent).
 """
 import argparse
 import math
@@ -24,6 +29,7 @@ FLAT = 0.08     # neighbouring points within 8 percent belong to the same platea
 MERGE = 0.25    # plateaus within 25 percent of each other are the same level
 MIN_POINTS = 3  # a plateau needs at least this many points
 SPIKE = 1.3     # a cost this many times the baseline counts as a step
+LEARNED = 0.10  # E6: a pattern counts as learned while under 10 percent of its branches mispredict
 
 
 def read_bench_csv(path):
@@ -96,6 +102,17 @@ def line_size(df):
     return {"line_bytes": line, "boundaries": spikes, "pair_step_bytes": int(steps.iloc[0]) if len(steps) else None}
 
 
+def branch_history(df):
+    """E6/E7: {'baseline_cycles', 'penalty_cycles', 'learned_period', 'rates' (Series by period)}."""
+    per = df[df["pattern"] == "periodic"].sort_values("period").set_index("period")["cycles_min"]
+    base = float(per[(per.index >= 8) & (per.index <= 64)].median())
+    penalty = 2.0 * (float(df.loc[df["pattern"] == "random", "cycles_min"].iloc[0]) - base)
+    rates = (per - base) / penalty
+    over = rates[(rates.index > 64) & (rates > LEARNED)]
+    learned = int(rates.index[rates.index < over.index[0]].max()) if len(over) else int(rates.index.max())
+    return {"baseline_cycles": base, "penalty_cycles": penalty, "learned_period": learned, "rates": rates}
+
+
 def _fmt_size(b):
     return f"{b / 1048576:.1f} MB" if b >= 1048576 else f"{b / 1024:.0f} KB"
 
@@ -116,6 +133,10 @@ def main():
             r = line_size(df)
             print(f"  line size {r['line_bytes']} B (split spikes at {r['boundaries']}); "
                   f"pair method steps at {r['pair_step_bytes']} B")
+        elif bench == "branch_history":
+            r = branch_history(df)
+            print(f"  learned pattern length {r['learned_period']} branches; misprediction penalty "
+                  f"{r['penalty_cycles']:.1f} cycles (baseline {r['baseline_cycles']:.2f} cycles per branch)")
         else:
             print("  no inference for this benchmark")
 

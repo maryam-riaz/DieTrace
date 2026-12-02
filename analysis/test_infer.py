@@ -5,7 +5,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from infer import cache_levels, line_size  # noqa: E402
+from infer import branch_history, cache_levels, line_size  # noqa: E402
 
 
 def e2_curve(levels, mem, per_doubling=4, lo_kb=4, hi_kb=65536):
@@ -42,3 +42,13 @@ def test_line_size_from_split_spikes_and_pair_step():
     assert r["line_bytes"] == 64
     assert r["boundaries"] == [60, 124, 188, 252]
     assert r["pair_step_bytes"] == 128
+
+
+def test_branch_history_learned_length_and_penalty():
+    periods = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]
+    rows = [{"pattern": "periodic", "period": p, "cycles_min": 4.0 if p <= 512 else 14.0} for p in periods]
+    rows.append({"pattern": "random", "period": 0, "cycles_min": 14.0})
+    r = branch_history(pd.DataFrame(rows))
+    assert r["baseline_cycles"] == 4.0
+    assert r["penalty_cycles"] == 20.0
+    assert r["learned_period"] == 512
