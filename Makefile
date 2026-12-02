@@ -5,12 +5,13 @@ CC     ?= gcc
 CFLAGS ?= -O2 -std=gnu11 -Wall -Wextra -D_GNU_SOURCE
 LDLIBS ?= -lm
 
-BENCHES := build/bench_cache_latency build/bench_line_size build/bench_branch_history
+BENCHES := build/bench_cache_latency build/bench_line_size build/bench_branch_history build/bench_associativity build/bench_tlb
+TOOLS   := build/cpu_info
 
 .PHONY: all clean test
-all: $(BENCHES)
+all: $(BENCHES) $(TOOLS)
 
-build/%: src/%.c src/common/timer.h
+build/%: src/%.c src/common/timer.h src/common/bench.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -Isrc $< -o $@ $(LDLIBS)
 

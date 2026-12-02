@@ -26,8 +26,7 @@ Do not put serial numbers, usernames or hostnames in this repo.
 | L1d | | | | |
 | L2 | | | | |
 | L3 | | | | |
+| L1 dTLB (4 KB pages) | entries | - | | |
+| STLB (4 KB / 2 MB pages) | entries | - | | |
 
-How to get it
-- Linux: `lscpu`, `cat /sys/devices/system/cpu/cpu0/cache/index*/{level,type,size,ways_of_associativity,coherency_line_size}` (`scripts/run_experiments.sh` saves this automatically)
-- Windows: Sysinternals `coreinfo -c`, or CPU-Z (Caches tab), or Task Manager > Performance > CPU (`scripts\run_experiments.ps1` saves what Windows reports)
-- Any OS: the CPU's page on WikiChip / the vendor spec sheet (cite the URL)
+How to get it: run `scripts/run_experiments.sh` or `scripts\run_experiments.ps1` once. `ground_truth.txt` then holds the CPU's own description from `build/cpu_info` (CPUID leaf 4 for the caches, leaf 2 or 0x18 for the TLBs); copy the numbers here and name the leaf as the source. `analysis/report.py` reads this table, so keep the row names and the "64 B", "32 KB", "64 entries" style.

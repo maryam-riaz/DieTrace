@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the benchmarks on THIS machine and save the results plus the ground truth to compare with.
 # Usage: scripts/run_experiments.sh <machine-os> [cpu-to-pin] [bench ...] [--option value ...]
-#   bench: a name from BENCHES in the Makefile without "bench_" (cache_latency, line_size); none = all of them.
+#   bench: a name from BENCHES in the Makefile without "bench_" (e.g. cache_latency, line_size); none = all of them.
 #   Options go to every benchmark named, so give a benchmark-specific option (e.g. --max-kb) with one bench only.
 #   e.g. scripts/run_experiments.sh v15-ubuntu 1
 #        scripts/run_experiments.sh v15-ubuntu 1 line_size --timer wall
@@ -35,6 +35,10 @@ make -s all
     [ -d "$d" ] || continue
     echo "$(basename "$d"): level=$(cat "$d/level") type=$(cat "$d/type") size=$(cat "$d/size") line=$(cat "$d/coherency_line_size") ways=$(cat "$d/ways_of_associativity") sets=$(cat "$d/number_of_sets")"
   done
+  echo; build/cpu_info
+  echo; echo "## transparent huge pages (E5 assumes 4 KB pages)"; cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null || echo "not available"
+  echo; echo "## turbo and governor"
+  echo "no_turbo: $(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || echo n/a)  governor: $(cat /sys/devices/system/cpu/cpu"$PIN"/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
 } > "$OUT/ground_truth.txt" 2>&1 || true
 
 # Follow the measurement rules in PLAN.md section 5 before and during the run.

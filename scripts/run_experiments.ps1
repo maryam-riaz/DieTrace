@@ -3,7 +3,7 @@
   Windows version of scripts/run_experiments.sh: builds the benchmarks, saves ground truth, runs them.
 
 .DESCRIPTION
-  Bench names come from BENCHES in the Makefile without "bench_" (cache_latency, line_size); none = all of them.
+  Bench names come from BENCHES in the Makefile without "bench_" (e.g. cache_latency, line_size); none = all of them.
   Options (--name value) go to every benchmark named, so give a benchmark-specific option (e.g. --max-kb) with one bench only.
 
 .EXAMPLE
@@ -41,9 +41,9 @@ foreach ($b in $benches) { if ($all -notcontains $b) { throw "unknown bench: $b 
 $outDir = "results\$Name"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-foreach ($b in $benches) {
-    & (Join-Path $PSScriptRoot "build.ps1") -Source "src\bench_$b.c" -Out "build\bench_$b.exe"
-    if ($LASTEXITCODE -ne 0) { throw "compile of bench_$b failed" }
+foreach ($p in @($benches | ForEach-Object { "bench_$_" }) + "cpu_info") {
+    & (Join-Path $PSScriptRoot "build.ps1") -Source "src\$p.c" -Out "build\$p.exe"
+    if ($LASTEXITCODE -ne 0) { throw "compile of $p failed" }
 }
 
 # Ground truth. Only named properties are saved, so the computer name never ends up in the file.
@@ -51,9 +51,7 @@ $gt = @()
 $gt += "## Win32_Processor"
 try { $gt += (Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize | Out-String) }
 catch { $gt += "unavailable: $_" }
-$gt += "## Win32_CacheMemory (may be empty or incomplete on some machines; fill machines/<name>.md from CPU-Z or Coreinfo too)"
-try { $gt += (Get-CimInstance Win32_CacheMemory | Format-List Purpose, Level, InstalledSize, MaxCacheSize, Associativity, CacheType, LineSize, BlockSize | Out-String) }
-catch { $gt += "unavailable: $_" }
+$gt += (& "build\cpu_info.exe" | Out-String)
 $gt += "## OS"
 try { $gt += (Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version, BuildNumber | Out-String) } catch { $gt += "unavailable: $_" }
 $gt += "## Power plan"
