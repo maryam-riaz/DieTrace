@@ -44,7 +44,25 @@ One short entry per design decision: what we chose, what else we considered, why
 - **Considered:** turning the hypervisor off for "bare-metal" Windows numbers (tried on the T480, 2026-11-28, see `docs/research-notes.md`).
 - **Why:** on current Windows 11 the hypervisor is kept running by several features (Windows Hello Enhanced Sign-in Security, WSL2, Memory Integrity). Turning it off needs admin changes, a reboot and a PIN reset, and some drivers then stop Memory Integrity coming back on. The default setup is also what real users run. In the report, VBS is described as a Windows feature we measured with: security that costs some speed, because with Windows on a hypervisor every TLB miss walks two levels of page tables. Our own data does not isolate this cost (no hypervisor-off run), so the report states it as an expected effect with a literature reference, not as a measured number.
 
+## D10 - E3 infers the line size from split loads; pair and stride are kept as findings
+- **Chosen:** three methods in `bench_line_size.c`. The answer comes from **split**: a dependent load whose 8 bytes cross a line boundary costs extra (4 to 11 cycles on the T480 test run), so the spikes repeat every line size. **pair** (second load at base + d in random 1 KB regions) and **stride** (classic sequential stride sweep) are reported alongside.
+- **Considered:** pair alone (planned as the main method); stride alone (the textbook method).
+- **Why:** in the first T480 test, pair stepped at 128 B, not 64 B: the L2 adjacent-line prefetcher fetches lines in 128 B pairs from DRAM. Stride rose smoothly with no knee because the prefetchers hide the misses. Split works inside L1, where no prefetcher acts, so it gives the line size directly; the other two show what the prefetchers do.
+
+## D11 - E6 branch written in inline asm, with one taken jump on both outcomes; E7 included
+- **Chosen:** the measured branch is `test` + `jz` in inline asm, and the not-taken path ends with a `jmp`, so every iteration runs exactly one taken jump. The misprediction penalty (E7) comes from a 1 Mi-entry random pattern: penalty = 2 x (random - learned baseline). The baseline is the median cost of the periodic patterns with period 8 to 64.
+- **Considered:** a plain C `if` (gcc can turn it into a conditional move); an always-taken baseline.
+- **Why:** taken branches have their own throughput cost, so with only one outcome taken the always-taken loop was slower than learned patterns (3.5 vs about 2.7 cycles per branch) and the baseline was wrong. E7 costs no extra benchmark, so it is included although the proposal does not list it.
+
+## D12 - E5 subtracts a packed-lines control and staggers the node offsets
+- **Chosen:** one load per page (node at line (i + i / 64) mod 64 of page i) minus a control with the same number of lines packed into a few pages; the control keeps the fastest of 4 buffer regions; on Linux the buffer is marked `MADV_NOHUGEPAGE`.
+- **Considered:** the page chain alone; node offset (i mod 64) x 64.
+- **Why:** once the lines no longer fit in L1 the page chain also pays data-cache misses, which the control removes. With offset (i mod 64) x 64, Windows' page colouring put 609 pages into 64 L2 sets and the data spilled to L3 (a false "STLB" step at 609 pages). Packed pages can also share L2 sets by chance (one test run read 31 instead of 12 cycles), hence the best of 4 regions. Huge pages would hide the TLB entirely.
+
+## D13 - Second CPU and the run plan: every experiment as one suite on both laptops
+- **Chosen:** the second CPU is Ahsan's ThinkPad T480 (i5-8350U). Each laptop runs the whole suite (`scripts/run_experiments.*`, 3 rdtscp runs and 1 `--timer wall` run) natively on both of its OSes: V15 on Windows 11 and Ubuntu 24.04, T480 on Windows 11 and Linux Mint.
+- **Considered:** one PR and one run per experiment.
+- **Why:** one suite run per OS keeps every experiment under the same recorded conditions, and two CPUs on two OSes each gives both the cross-CPU and the cross-OS comparison (proposal Objective 1).
+
 ## Open decisions (fill in, then move up into numbered entries)
-- [ ] Success criteria for "inferred matches ground truth" (see PLAN.md section 6)
-- [ ] Whether to include E7 (mispredict penalty), which the proposal does not list
-- [ ] Second CPU (must be Intel x86 to fit the proposal; PLAN.md requires two)
+- [ ] Success criteria for "inferred matches ground truth" (see PLAN.md section 6; `analysis/report.py` applies the proposed ones)
