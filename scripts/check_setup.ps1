@@ -44,7 +44,7 @@ if ($gcc) {
     Show-Missing "gcc" "install MSYS2 (msys2.org), then in the 'MSYS2 UCRT64' terminal: pacman -S --needed mingw-w64-ucrt-x86_64-gcc make   (see docs\setup.md)"
 }
 
-# make (optional on Windows: scripts\run_cache_latency.ps1 does not need it)
+# make (optional on Windows: scripts\run_experiments.ps1 does not need it)
 if ((Get-Command make -ErrorAction SilentlyContinue) -or (Get-Command mingw32-make -ErrorAction SilentlyContinue)) {
     Show-Ok "make" "found"
 } else {
@@ -111,5 +111,5 @@ try {
 try { Write-Host ("  Power plan:        " + ((powercfg /getactivescheme) -join " ")) } catch { }
 
 Write-Host ""
-if ($script:problems -eq 0) { Write-Host "All required items are OK. Next: scripts\run_cache_latency.ps1" -ForegroundColor Green }
+if ($script:problems -eq 0) { Write-Host "All required items are OK. Next: scripts\run_experiments.ps1" -ForegroundColor Green }
 else { Write-Host ("{0} required item(s) missing. Fix those first, then run this script again." -f $script:problems) -ForegroundColor Yellow }
