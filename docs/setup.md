@@ -26,7 +26,7 @@ sudo apt install -y build-essential git python3 python3-pandas python3-matplotli
 | `build-essential` | gcc, make, binutils (`objdump` to inspect compiled loops) |
 | `git` | clone and push the repo |
 | `python3`, `python3-pandas`, `python3-matplotlib` | analysis and plots |
-| `python3-pytest` | simulator tests (optional; `make test` works without it) |
+| `python3-pytest` | unit tests (`make test`) |
 
 For the branch experiments (mispredict-count cross-check): `sudo apt install linux-tools-common linux-tools-generic` for `perf`.
 
@@ -49,12 +49,12 @@ lscpu -e          # columns CPU, CORE, MAXMHZ: P-cores have the highest MAXMHZ a
 ```
 Pick one logical CPU on a P-core. On a non-hybrid CPU any number works. Use the same physical core on both OSes where you can.
 
-**Run E2 and plot** (from the repo root)
+**Run the experiments and make the report** (from the repo root)
 ```bash
-scripts/run_cache_latency.sh v15-ubuntu 1
-python3 analysis/plot_latency.py results/v15-ubuntu/cache_latency_<timestamp>.csv --mark L1=32K --mark L2=256K --mark L3=4M --out results/v15-ubuntu/plot.png
+scripts/run_experiments.sh v15-ubuntu 1
+python3 analysis/report.py results/v15-ubuntu
 ```
-Use the real file name for `<timestamp>`. The `--mark` sizes are the V15's; on another machine take them from `results/<machine>-ubuntu/ground_truth.txt`.
+The script runs every experiment; to run some only, name them after the CPU number (e.g. `line_size`). Its header comment lists the options. The report (plots plus inferred vs documented values) goes to `results/v15-ubuntu/report/`; the documented values come from `machines/v15.md`.
 
 ## B. Windows (MSYS2 + PowerShell)
 
@@ -72,12 +72,11 @@ Use the real file name for `<timestamp>`. The `--mark` sizes are the V15's; on a
    It reports what is missing, compiles the benchmark (`scripts\build.ps1`, flags from the Makefile), runs a tiny sweep, and shows whether you are plugged in.
 5. Run the real thing:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name v15-windows -Cpu 2
+   powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name v15-windows -Cpu 2
    ```
-   It writes `ground_truth.txt` and the CSV into `results\v15-windows\`.
+   It runs every experiment and writes `ground_truth.txt` and one CSV per experiment into `results\v15-windows\`. To run some only, name them after `-Cpu 2` (e.g. `line_size`).
 6. **Which CPU:** on hybrid Intel CPUs, Windows normally numbers the P-core threads first (0 to 2 x P-cores - 1). Use one of those.
-7. **Plotting:** commit the CSV from Windows, `git pull` in Ubuntu, and plot there; or install Python with `pandas` and `matplotlib` on Windows.
-8. **Ground truth on Windows:** the script's `Win32_CacheMemory` section can be empty. Also read L1/L2/L3 from **CPU-Z** (Caches tab) or Sysinternals **Coreinfo** (`coreinfo -c`), and copy the numbers into `machines/<machine>.md`.
+7. **Report:** `python analysis\report.py results\v15-windows` (needs Python with `pandas` and `matplotlib` on Windows), or commit the CSVs, `git pull` in Ubuntu and run it there.
 
 ## C. After each run
 1. Open `ground_truth.txt` and check it has no hostname, username or serial number.

@@ -12,7 +12,8 @@ Usage examples
     --level SIZE_BYTES,LINE_BYTES,WAYS,HIT_NS     (repeat for L1, L2, L3 ...; closest level first)
 
 Model (deliberately simple, state this in the report):
-  * every level uses true LRU replacement
+  * every level uses true LRU replacement by default; tree pseudo-LRU and random are available
+    (Cache(..., policy=...)) for the replacement-policy experiment E9
   * on a miss the line is installed in every level it missed in (no write traffic, loads only)
   * latency of an access = HIT_NS of the first level that hits, or mem-ns if all levels miss
   * physical addressing, page colouring, prefetchers and out-of-order overlap are NOT modelled
@@ -23,34 +24,85 @@ import random
 import sys
 
 
-class Cache:
-    """One set-associative cache level with LRU replacement."""
+POLICIES = ("lru", "plru", "random")
 
-    def __init__(self, size, line, ways, hit_ns=0.0):
+
+class Cache:
+    """One set-associative cache level.
+
+    policy: "lru" (true LRU), "plru" (tree pseudo-LRU, ways must be a power of two) or "random"
+    (random victim, `seed` makes it repeatable). An empty way is always filled first.
+    """
+
+    def __init__(self, size, line, ways, hit_ns=0.0, policy="lru", seed=1):
         if size % (line * ways) != 0:
             raise ValueError("size must be a multiple of line*ways")
-        self.size, self.line, self.ways, self.hit_ns = size, line, ways, hit_ns
+        if policy not in POLICIES:
+            raise ValueError(f"policy must be one of {POLICIES}")
+        if policy == "plru" and ways & (ways - 1):
+            raise ValueError("tree PLRU needs a power-of-two number of ways")
+        self.size, self.line, self.ways, self.hit_ns, self.policy = size, line, ways, hit_ns, policy
         self.num_sets = size // (line * ways)
-        # each set is a list of tags ordered most-recently-used first
-        self.sets = [[] for _ in range(self.num_sets)]
+        # lru: tags ordered most-recently-used first. plru/random: one slot per way (None = empty).
+        self.sets = [[] if policy == "lru" else [None] * ways for _ in range(self.num_sets)]
+        self.bits = [[0] * (ways - 1) for _ in range(self.num_sets)] if policy == "plru" else None
+        self.rng = random.Random(seed)
         self.hits = 0
         self.misses = 0
 
+    def _plru_touch(self, bits, way):
+        """Point every tree node on the path to `way` away from it."""
+        node, lo, hi = 0, 0, self.ways
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            right = way >= mid
+            bits[node] = 0 if right else 1        # bit 1 = the victim is on the right
+            node = 2 * node + (2 if right else 1)
+            lo, hi = (mid, hi) if right else (lo, mid)
+
+    def _plru_victim(self, bits):
+        node, lo, hi = 0, 0, self.ways
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            right = bits[node] == 1
+            node = 2 * node + (2 if right else 1)
+            lo, hi = (mid, hi) if right else (lo, mid)
+        return lo
+
     def access(self, addr):
-        """Return True on hit. Installs the line on a miss (evicting the LRU line if the set is full)."""
+        """Return True on hit. Installs the line on a miss (evicting a victim if the set is full)."""
         block = addr // self.line
-        s = self.sets[block % self.num_sets]
+        index = block % self.num_sets
+        s = self.sets[index]
         tag = block // self.num_sets
-        if tag in s:
-            s.remove(tag)
+        if self.policy == "lru":
+            if tag in s:
+                s.remove(tag)
+                s.insert(0, tag)
+                self.hits += 1
+                return True
             s.insert(0, tag)
+            if len(s) > self.ways:
+                s.pop()
+            self.misses += 1
+            return False
+        if tag in s:
+            way = s.index(tag)
             self.hits += 1
-            return True
-        s.insert(0, tag)
-        if len(s) > self.ways:
-            s.pop()
-        self.misses += 1
-        return False
+            hit = True
+        else:
+            if None in s:
+                way = s.index(None)
+            elif self.policy == "plru":
+                way = self._plru_victim(self.bits[index])
+            else:
+                way = self.rng.randrange(self.ways)
+            s[way] = tag
+            self.misses += 1
+            hit = False
+        if self.policy == "plru":
+            self._plru_touch(self.bits[index], way)
+        return hit
 
     def reset_stats(self):
         self.hits = self.misses = 0

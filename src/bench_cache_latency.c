@@ -22,39 +22,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include "common/timer.h"
-
-#if defined(_WIN32)
-  #include <malloc.h>
-  #define ALIGNED_ALLOC(al, sz) _aligned_malloc((sz), (al))
-  #define ALIGNED_FREE(p)       _aligned_free(p)
-#else
-  #define ALIGNED_ALLOC(al, sz) aligned_alloc((al), (sz))
-  #define ALIGNED_FREE(p)       free(p)
-#endif
-
-static uint64_t rng_state = 0x9E3779B97F4A7C15ULL;   /* fixed seed => reproducible runs */
-static uint64_t rng_next(void) {
-    rng_state ^= rng_state << 13;
-    rng_state ^= rng_state >> 7;
-    rng_state ^= rng_state << 17;
-    return rng_state;
-}
-
-static int cmp_double(const void *a, const void *b) {
-    double x = *(const double *)a, y = *(const double *)b;
-    return (x > y) - (x < y);
-}
+#include "common/bench.h"
 
 /* Link nodes (spaced `stride` bytes apart inside buf) into one random cycle. Returns the start node. */
 static void **build_chain(char *buf, size_t nodes, size_t stride) {
     size_t *order = malloc(nodes * sizeof *order);
     if (!order) { perror("malloc"); exit(1); }
     for (size_t i = 0; i < nodes; i++) order[i] = i;
-    for (size_t i = nodes - 1; i > 0; i--) {              /* Fisher-Yates shuffle */
-        size_t j = (size_t)(rng_next() % (i + 1));
-        size_t t = order[i]; order[i] = order[j]; order[j] = t;
-    }
+    shuffle(order, nodes);
     for (size_t k = 0; k < nodes; k++) {                  /* order[k] -> order[k+1] gives ONE cycle */
         void **node = (void **)(buf + order[k] * stride);
         *node = buf + order[(k + 1) % nodes] * stride;
@@ -62,29 +37,6 @@ static void **build_chain(char *buf, size_t nodes, size_t stride) {
     void **start = (void **)(buf + order[0] * stride);
     free(order);
     return start;
-}
-
-static int    use_tsc = 1;              /* rdtscp timing (default) or OS wall clock */
-static double tsc_rate_ghz = 0.0;        /* TSC ticks per ns, set in main when use_tsc */
-
-/* Follow the chain `hops` times; returns ns per hop. */
-static double chase(void **start, long hops) {
-    void **p = start;
-    double ns;
-    if (use_tsc) {
-        uint64_t c0 = tsc_begin();
-        for (long i = 0; i < hops; i++) p = (void **)*p;  /* each load depends on the previous one */
-        DO_NOT_OPTIMIZE(p);                               /* the loop must finish before the end timestamp */
-        uint64_t c1 = tsc_end();
-        ns = (double)(c1 - c0) / tsc_rate_ghz;
-        return ns / (double)hops;
-    }
-    double t0 = now_ns();
-    for (long i = 0; i < hops; i++) p = (void **)*p;
-    DO_NOT_OPTIMIZE(p);
-    double t1 = now_ns();
-    ns = t1 - t0;
-    return ns / (double)hops;
 }
 
 int main(int argc, char **argv) {

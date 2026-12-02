@@ -20,7 +20,7 @@ if command -v python3 >/dev/null; then
     python3 -c "import pandas, matplotlib" 2>/dev/null && ok "py modules" "pandas, matplotlib" \
         || miss "py modules" "sudo apt install python3-pandas python3-matplotlib"
     python3 -c "import pytest" 2>/dev/null && ok pytest "found" \
-        || opt pytest "sudo apt install python3-pytest   (make test falls back to a plain run without it)"
+        || opt pytest "sudo apt install python3-pytest   (needed for make test)"
 else
     miss python3 "sudo apt install python3 python3-pandas python3-matplotlib python3-pytest"
 fi
@@ -60,6 +60,6 @@ done
 echo "  Hybrid CPU? Look at 'lscpu -e': P-cores have the highest MAXMHZ. Pin to one of those."
 
 echo
-if [ "$problems" -eq 0 ]; then echo "All required items are OK. Next: scripts/run_cache_latency.sh v15-ubuntu <cpu>"
+if [ "$problems" -eq 0 ]; then echo "All required items are OK. Next: scripts/run_experiments.sh v15-ubuntu <cpu>"
 else echo "$problems required item(s) missing. Install them, then run this script again."; fi
 make -s clean >/dev/null 2>&1
