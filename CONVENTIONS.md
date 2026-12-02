@@ -28,8 +28,9 @@ How we write code, docs and commits in this repo. This file is the only place th
 ## 3. Layout and naming
 
 - `src/bench_<name>.c`: one experiment per binary, listed in `BENCHES` in the Makefile. Its header comment names the experiment ID (E1 to E9), the idea, the usage and the CSV columns.
+- Helper programs that are not experiments (`src/cpu_info.c`) are listed in `TOOLS` in the Makefile.
 - Shared C helpers go in `src/common/` only.
-- Results: `results/<machine>-<os>/<bench>_<YYYYMMDD_HHMM>.csv`, plus `ground_truth.txt` and plots in the same folder.
+- Results: `results/<machine>-<os>/<bench>_<YYYYMMDD_HHMM>.csv`, plus `ground_truth.txt` in the same folder. `analysis/report.py` writes the plots and `report.md` to `results/<machine>-<os>/report/`.
 - Machine files: `machines/<machine>.md`, one per laptop (both OSes in one file).
 - Dates in docs: `YYYY-MM-DD`.
 - Use the experiment IDs from PLAN.md §4 in file headers, branch names, commits and notes.

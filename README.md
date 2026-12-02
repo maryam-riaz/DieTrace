@@ -9,9 +9,9 @@ Start with [`PLAN.md`](PLAN.md) for the goals, experiments, status and measureme
 ```bash
 bash scripts/check_setup.sh     # Ubuntu: what is installed / missing (Windows: scripts\check_setup.ps1)
 make                 # builds every benchmark in BENCHES (Makefile)
-make test            # runs the cache simulator unit tests
+make test            # runs the simulator and analysis unit tests
 scripts/run_experiments.sh mylaptop-ubuntu 2    # runs every experiment, saves results + ground truth in results/mylaptop-ubuntu/
-python3 analysis/plot_latency.py results/mylaptop-ubuntu/cache_latency_<timestamp>.csv --mark L1=32K --out results/mylaptop-ubuntu/plot.png
+python3 analysis/report.py results/mylaptop-ubuntu   # plots + inferred vs documented table in results/mylaptop-ubuntu/report/
 ```
 
 Requirements: GCC or Clang, GNU make, Python 3 with `pandas`, `matplotlib` (and `pytest` for tests). On Windows use MSYS2/MinGW and `scripts\run_experiments.ps1`. Step-by-step setup for Ubuntu and Windows: [`docs/setup.md`](docs/setup.md).
@@ -20,9 +20,9 @@ Requirements: GCC or Clang, GNU make, Python 3 with `pandas`, `matplotlib` (and 
 
 | Path | Purpose |
 |---|---|
-| `src/` | C microbenchmarks (`bench_*.c`) and shared helpers (`common/timer.h`) |
+| `src/` | C microbenchmarks (`bench_*.c`), `cpu_info.c` (the CPU's own cache/TLB description) and shared helpers (`common/`) |
 | `sim/` | Set-associative cache simulator and its tests |
-| `analysis/` | Plotting and parameter-inference scripts |
+| `analysis/` | Parameter inference (`infer.py`), the per-folder report (`report.py`, `plots.py`) and cross-run plots (`compare_runs.py`) |
 | `scripts/` | Run scripts (`.sh` + `.ps1` pairs) that save results and ground truth; `build.ps1` builds on Windows |
 | `results/<machine>-<os>/` | Measured CSVs, ground truth, plots, one folder per machine and OS |
 | `machines/` | One file per test machine (copy `TEMPLATE.md`) |

@@ -19,6 +19,15 @@ E6/E7 branch_history(): baseline = median cost of the periodic patterns with per
 by any modern predictor). Misprediction rate = (cost - baseline) / penalty, with penalty =
 2 x (random - baseline) because a random pattern mispredicts about half the time (E7). The learned
 length is the longest period before the rate first goes above LEARNED (10 percent).
+
+E4 associativity(): per stride, the base cost is the median for k <= 4; the first k costing SPIKE x
+the base means k - 1 lines fit. Ways = lines that fit at the largest stride (one set). The set span
+(sets x line size) is the smallest stride at which that is still true.
+
+E5 tlb(): extra = pages - lines (translation cost). The L1 dTLB holds the largest n before extra
+first exceeds TLB_STEP cycles. The STLB hit cost is the median extra for n = 2 to 4 x dTLB entries;
+the STLB holds the largest n before extra first exceeds twice that. Page walk cost = extra at the
+largest n.
 """
 import argparse
 import math
@@ -30,6 +39,7 @@ MERGE = 0.25    # plateaus within 25 percent of each other are the same level
 MIN_POINTS = 3  # a plateau needs at least this many points
 SPIKE = 1.3     # a cost this many times the baseline counts as a step
 LEARNED = 0.10  # E6: a pattern counts as learned while under 10 percent of its branches mispredict
+TLB_STEP = 3.0  # E5: extra cycles per load that count as TLB misses
 
 
 def read_bench_csv(path):
@@ -113,6 +123,36 @@ def branch_history(df):
     return {"baseline_cycles": base, "penalty_cycles": penalty, "learned_period": learned, "rates": rates}
 
 
+def associativity(df):
+    """E4: {'ways', 'set_span_bytes', 'fits' (lines that fit, by stride)}."""
+    fits = {}
+    for stride, g in df.groupby("stride_bytes"):
+        g = g.sort_values("k")
+        base = g.loc[g["k"] <= 4, "cycles_min"].median()
+        over = g.loc[g["cycles_min"] > SPIKE * base, "k"]
+        fits[int(stride)] = int(over.iloc[0]) - 1 if len(over) else None
+    ways = fits[max(fits)]
+    span = min(s for s, f in fits.items() if f == ways)
+    return {"ways": ways, "set_span_bytes": span, "fits": fits}
+
+
+def tlb(df):
+    """E5: {'dtlb_entries', 'stlb_entries', 'stlb_hit_cycles', 'walk_cycles', 'extra' (Series by n)}."""
+    pages = df[df["method"] == "pages"].set_index("n")["cycles_min"]
+    lines = df[df["method"] == "lines"].set_index("n")["cycles_min"]
+    extra = (pages - lines).sort_index()
+
+    def last_before(mask):
+        over = extra.index[mask]
+        return int(extra.index[extra.index < over[0]].max()) if len(over) else None
+
+    dtlb = last_before(extra > TLB_STEP)
+    hit = float(extra[(extra.index >= 2 * dtlb) & (extra.index <= 4 * dtlb)].median())
+    stlb = last_before((extra.index > dtlb) & (extra > 2 * hit))
+    return {"dtlb_entries": dtlb, "stlb_entries": stlb, "stlb_hit_cycles": hit,
+            "walk_cycles": float(extra.iloc[-1]), "extra": extra}
+
+
 def _fmt_size(b):
     return f"{b / 1048576:.1f} MB" if b >= 1048576 else f"{b / 1024:.0f} KB"
 
@@ -137,6 +177,13 @@ def main():
             r = branch_history(df)
             print(f"  learned pattern length {r['learned_period']} branches; misprediction penalty "
                   f"{r['penalty_cycles']:.1f} cycles (baseline {r['baseline_cycles']:.2f} cycles per branch)")
+        elif bench == "associativity":
+            r = associativity(df)
+            print(f"  L1d {r['ways']} ways; set span {r['set_span_bytes']} B; lines that fit by stride {r['fits']}")
+        elif bench == "tlb":
+            r = tlb(df)
+            print(f"  L1 dTLB {r['dtlb_entries']} entries; STLB {r['stlb_entries']} entries "
+                  f"(hit +{r['stlb_hit_cycles']:.1f} cycles); page walk +{r['walk_cycles']:.1f} cycles at the largest n")
         else:
             print("  no inference for this benchmark")
 

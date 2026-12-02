@@ -5,7 +5,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from infer import branch_history, cache_levels, line_size  # noqa: E402
+from infer import associativity, branch_history, cache_levels, line_size, tlb  # noqa: E402
 
 
 def e2_curve(levels, mem, per_doubling=4, lo_kb=4, hi_kb=65536):
@@ -52,3 +52,25 @@ def test_branch_history_learned_length_and_penalty():
     assert r["baseline_cycles"] == 4.0
     assert r["penalty_cycles"] == 20.0
     assert r["learned_period"] == 512
+
+
+def test_associativity_ways_and_set_span():
+    rows = []
+    for stride, fit in ((1024, 32), (2048, 16), (4096, 8), (8192, 8)):
+        rows += [{"stride_bytes": stride, "k": k, "cycles_min": 4.0 if k <= fit else 12.0} for k in range(1, 41)]
+    r = associativity(pd.DataFrame(rows))
+    assert r["ways"] == 8
+    assert r["set_span_bytes"] == 4096
+    assert r["fits"][1024] == 32
+
+
+def test_tlb_entries_and_costs():
+    ns = [8, 16, 32, 64, 76, 128, 256, 512, 1024, 1448, 1722, 4096]
+    extra = {n: 0.0 if n <= 64 else (9.0 if n <= 1448 else 40.0) for n in ns}
+    rows = [{"method": "lines", "n": n, "cycles_min": 4.0} for n in ns]
+    rows += [{"method": "pages", "n": n, "cycles_min": 4.0 + extra[n]} for n in ns]
+    r = tlb(pd.DataFrame(rows))
+    assert r["dtlb_entries"] == 64
+    assert r["stlb_entries"] == 1448
+    assert r["stlb_hit_cycles"] == 9.0
+    assert r["walk_cycles"] == 40.0
