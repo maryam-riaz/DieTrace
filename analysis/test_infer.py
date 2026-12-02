@@ -1,0 +1,44 @@
+"""Unit tests for infer.py on synthetic curves. Run with:  python -m pytest analysis"""
+import os
+import sys
+
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(__file__))
+from infer import cache_levels, line_size  # noqa: E402
+
+
+def e2_curve(levels, mem, per_doubling=4, lo_kb=4, hi_kb=65536):
+    """Ideal step curve: latency of the smallest level that holds the working set."""
+    rows, kb = [], float(lo_kb)
+    while kb <= hi_kb * 1.0001:
+        size = int(kb * 1024)
+        cyc = next((c for cap, c in levels if size <= cap), mem)
+        rows.append({"size_bytes": size, "cycles_min": cyc, "ns_min": cyc / 3.0})
+        kb *= 2 ** (1 / per_doubling)
+    return pd.DataFrame(rows)
+
+
+def test_three_levels_found_within_one_sweep_step():
+    caps = [(32 * 1024, 4.0), (256 * 1024, 12.0), (6 * 1024 * 1024, 42.0)]
+    got = cache_levels(e2_curve(caps, 300.0))
+    assert [e["level"] for e in got] == ["L1", "L2", "L3", "memory"]
+    for (cap, cyc), e in zip(caps, got):
+        assert cap <= e["size_bytes"] <= cap * 2 ** 0.25      # step lies between the last point inside and the next
+        assert e["cycles"] == cyc
+    assert got[-1]["cycles"] == 300.0
+
+
+def test_noise_within_flat_tolerance_does_not_add_levels():
+    df = e2_curve([(32 * 1024, 4.0), (256 * 1024, 12.0)], 200.0)
+    df["cycles_min"] = df["cycles_min"] * [1.03 if i % 2 else 0.98 for i in range(len(df))]
+    assert len(cache_levels(df)) == 3
+
+
+def test_line_size_from_split_spikes_and_pair_step():
+    rows = [{"method": "split", "offset_bytes": o, "cycles_min": 11.0 if o % 64 == 60 else 4.0} for o in range(0, 256, 4)]
+    rows += [{"method": "pair", "offset_bytes": d, "cycles_min": 160.0 if d < 128 else 280.0} for d in (8, 16, 32, 64, 128, 256)]
+    r = line_size(pd.DataFrame(rows))
+    assert r["line_bytes"] == 64
+    assert r["boundaries"] == [60, 124, 188, 252]
+    assert r["pair_step_bytes"] == 128

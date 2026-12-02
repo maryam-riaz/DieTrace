@@ -15,7 +15,7 @@ build/%: src/%.c src/common/timer.h
 	$(CC) $(CFLAGS) -Isrc $< -o $@ $(LDLIBS)
 
 test:
-	python3 -m pytest -q sim || python3 sim/test_cache_sim.py
+	python3 -m pytest -q sim analysis
 
 clean:
 	rm -rf build

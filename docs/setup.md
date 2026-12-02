@@ -26,7 +26,7 @@ sudo apt install -y build-essential git python3 python3-pandas python3-matplotli
 | `build-essential` | gcc, make, binutils (`objdump` to inspect compiled loops) |
 | `git` | clone and push the repo |
 | `python3`, `python3-pandas`, `python3-matplotlib` | analysis and plots |
-| `python3-pytest` | simulator tests (optional; `make test` works without it) |
+| `python3-pytest` | unit tests (`make test`) |
 
 For the branch experiments (mispredict-count cross-check): `sudo apt install linux-tools-common linux-tools-generic` for `perf`.
 

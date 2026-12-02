@@ -1,4 +1,4 @@
-"""Unit tests for cache_sim.py. Run with:  python -m pytest sim   (or just: python sim/test_cache_sim.py)"""
+"""Unit tests for cache_sim.py. Run with:  python -m pytest sim"""
 import os
 import sys
 

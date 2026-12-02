@@ -1,0 +1,124 @@
+"""
+infer.py - turn benchmark CSVs into inferred CPU parameters.
+
+    python analysis/infer.py results/t480-windows/cache_latency_X.csv results/t480-windows/line_size_Y.csv
+
+Each CSV's first line names its benchmark (# bench=...); the matching function below reads it.
+
+E2 cache_levels(): plateaus are runs of neighbouring points whose latency differs by less than FLAT.
+Runs closer than MERGE in latency are one level. A cache's capacity is where the curve crosses the
+geometric mean of its plateau and the next one (interpolated in log-log), so a slow ramp (TLB misses,
+physical page placement) does not move the answer much. Plateau latency = median of the plateau.
+
+E3 line_size(): split method: the offsets where a load costs SPIKE x the median are line boundaries;
+the line size is the median gap between them. pair method: the smallest d whose cost per load is
+SPIKE x the d = 8 cost is the unit fetched from DRAM (the line, or a line pair if the adjacent-line
+prefetcher is on).
+"""
+import argparse
+import math
+
+import pandas as pd
+
+FLAT = 0.08     # neighbouring points within 8 percent belong to the same plateau
+MERGE = 0.25    # plateaus within 25 percent of each other are the same level
+MIN_POINTS = 3  # a plateau needs at least this many points
+SPIKE = 1.3     # a cost this many times the baseline counts as a step
+
+
+def read_bench_csv(path):
+    """Returns (metadata dict from the '# key=value' first line, DataFrame)."""
+    with open(path, encoding="utf-8") as f:
+        first = f.readline()
+    meta = dict(item.split("=", 1) for item in first.lstrip("#").split() if "=" in item)
+    return meta, pd.read_csv(path, comment="#")
+
+
+def _plateaus(sizes, cycles):
+    """Index ranges [start, end] of flat runs, merged when their latencies are close."""
+    runs, start = [], 0
+    for i in range(1, len(cycles) + 1):
+        if i == len(cycles) or abs(math.log(cycles[i] / cycles[i - 1])) > math.log(1 + FLAT):
+            if i - start >= 2:
+                runs.append([start, i - 1])
+            start = i
+    merged = []
+    for r in runs:
+        if merged:
+            a = cycles[merged[-1][0]:merged[-1][1] + 1].median()
+            b = cycles[r[0]:r[1] + 1].median()
+            if abs(math.log(b / a)) < math.log(1 + MERGE):
+                merged[-1][1] = r[1]
+                continue
+        merged.append(r)
+    return [r for r in merged if r[1] - r[0] + 1 >= MIN_POINTS]
+
+
+def _crossing(sizes, cycles, lo, hi, target):
+    """Size (log-interpolated) where the curve first rises through `target` between indices lo and hi."""
+    for i in range(lo, hi):
+        if cycles[i] < target <= cycles[i + 1]:
+            f = math.log(target / cycles[i]) / math.log(cycles[i + 1] / cycles[i])
+            return 2 ** (math.log2(sizes[i]) + f * (math.log2(sizes[i + 1]) - math.log2(sizes[i])))
+    return None
+
+
+def cache_levels(df):
+    """E2: list of {level, size_bytes, cycles, ns} for each cache, then one entry for memory (size None)."""
+    sizes = df["size_bytes"].reset_index(drop=True)
+    cycles = df["cycles_min"].reset_index(drop=True)
+    ns = df["ns_min"].reset_index(drop=True)
+    plats = _plateaus(sizes, cycles)
+    levels = []
+    for k, (a, b) in enumerate(plats):
+        lat = float(cycles[a:b + 1].median())
+        entry = {"level": f"L{k + 1}", "size_bytes": None, "cycles": lat, "ns": float(ns[a:b + 1].median())}
+        if k + 1 < len(plats):
+            nxt = float(cycles[plats[k + 1][0]:plats[k + 1][1] + 1].median())
+            entry["size_bytes"] = _crossing(sizes, cycles, b, plats[k + 1][0], math.sqrt(lat * nxt))
+        else:
+            entry["level"] = "memory"
+            entry["cycles"], entry["ns"] = float(cycles.iloc[-1]), float(ns.iloc[-1])   # largest size measured
+        levels.append(entry)
+    return levels
+
+
+def line_size(df):
+    """E3: {'line_bytes': from split, 'boundaries': offsets of split spikes, 'pair_step_bytes': from pair}."""
+    split = df[df["method"] == "split"]
+    base = split["cycles_min"].median()
+    spikes = list(split.loc[split["cycles_min"] > SPIKE * base, "offset_bytes"])
+    gaps = [b - a for a, b in zip(spikes, spikes[1:])]
+    line = int(pd.Series(gaps).median()) if gaps else None
+    pair = df[df["method"] == "pair"].sort_values("offset_bytes")
+    first = pair["cycles_min"].iloc[0]
+    steps = pair.loc[pair["cycles_min"] > SPIKE * first, "offset_bytes"]
+    return {"line_bytes": line, "boundaries": spikes, "pair_step_bytes": int(steps.iloc[0]) if len(steps) else None}
+
+
+def _fmt_size(b):
+    return f"{b / 1048576:.1f} MB" if b >= 1048576 else f"{b / 1024:.0f} KB"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("csv", nargs="+")
+    args = ap.parse_args()
+    for path in args.csv:
+        meta, df = read_bench_csv(path)
+        bench = meta.get("bench")
+        print(f"{path}  ({bench}, timer {meta.get('timer')})")
+        if bench == "cache_latency":
+            for e in cache_levels(df):
+                size = f"{_fmt_size(e['size_bytes']):>9}" if e["size_bytes"] else "        -"
+                print(f"  {e['level']:<7} size {size}   latency {e['cycles']:6.1f} cycles  {e['ns']:6.1f} ns")
+        elif bench == "line_size":
+            r = line_size(df)
+            print(f"  line size {r['line_bytes']} B (split spikes at {r['boundaries']}); "
+                  f"pair method steps at {r['pair_step_bytes']} B")
+        else:
+            print("  no inference for this benchmark")
+
+
+if __name__ == "__main__":
+    main()

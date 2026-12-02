@@ -20,7 +20,7 @@ if command -v python3 >/dev/null; then
     python3 -c "import pandas, matplotlib" 2>/dev/null && ok "py modules" "pandas, matplotlib" \
         || miss "py modules" "sudo apt install python3-pandas python3-matplotlib"
     python3 -c "import pytest" 2>/dev/null && ok pytest "found" \
-        || opt pytest "sudo apt install python3-pytest   (make test falls back to a plain run without it)"
+        || opt pytest "sudo apt install python3-pytest   (needed for make test)"
 else
     miss python3 "sudo apt install python3 python3-pandas python3-matplotlib python3-pytest"
 fi

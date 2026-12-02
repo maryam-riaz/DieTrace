@@ -20,7 +20,7 @@ CPU Detective infers an Intel CPU's cache and branch-predictor parameters from t
 - Commit in the CONVENTIONS.md §9 format. Use a branch and pull request unless the change is small enough for the direct-to-`main` exception there. Follow §9's pull-first rule. Always ask before pushing (to any branch) or opening a pull request.
 
 ## Before calling a change done
-- The build has zero warnings and `python -m pytest -q sim` passes.
+- The build has zero warnings and `python -m pytest -q sim analysis` passes.
 - Scripts you touched were run (both `.sh` and `.ps1` when the pair changed, or say which one could not be run).
 - The PLAN.md §4 Status column is updated if an experiment's state changed.
 - No fact was copied into a second file.

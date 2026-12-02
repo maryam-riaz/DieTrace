@@ -53,7 +53,7 @@ How we write code, docs and commits in this repo. This file is the only place th
 - Python 3 with `pandas`, `matplotlib` and `pytest` only.
 - Command-line scripts use `argparse` and `matplotlib.use("Agg")`; read benchmark CSVs with `pd.read_csv(path, comment="#")`.
 - A helper used by more than one analysis script goes in `analysis/common.py`.
-- Tests live next to the code as `test_*.py` and run with `make test` (or `python -m pytest -q sim`).
+- Tests live next to the code as `test_*.py` and run with `make test` (or `python -m pytest -q sim analysis`).
 
 ## 7. Scripts
 
