@@ -1,8 +1,8 @@
 """
 compare_runs.py - overlay several cache-latency runs (different OSes, machines or settings) on one figure.
 
-    python analysis/compare_runs.py --run Windows=results/thinkpad-windows/cache_latency_X.csv \
-                                    --run Ubuntu=results/thinkpad-ubuntu/cache_latency_Y.csv \
+    python analysis/compare_runs.py --run Windows=results/v15-windows/cache_latency_X.csv \
+                                    --run Ubuntu=results/v15-ubuntu/cache_latency_Y.csv \
                                     --mark L1=32K --mark L2=256K --mark L3=4M --out results/compare_os.png
 
 Left panel: ns per load. Right panel: core cycles per load (cycles_min column), which is the fair way to

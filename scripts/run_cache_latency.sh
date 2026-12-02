@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run the cache latency benchmark on THIS machine and save the results plus the ground truth to compare with.
 # Usage: scripts/run_cache_latency.sh <machine-name> [cpu-to-pin] [extra benchmark options]
-#   e.g. scripts/run_cache_latency.sh thinkpad 2
-#        scripts/run_cache_latency.sh thinkpad 2 --max-kb 131072 --reps 11
+#   e.g. scripts/run_cache_latency.sh v15-ubuntu 1
+#        scripts/run_cache_latency.sh v15-ubuntu 1 --max-kb 131072 --reps 11
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

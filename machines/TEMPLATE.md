@@ -1,4 +1,4 @@
-# Machine: <short-name, e.g. thinkpad>
+# Machine: <short-name, e.g. v15>
 
 Copy this file to `machines/<short-name>.md` and fill it in BEFORE the first measurement run.
 Do not put serial numbers, usernames or hostnames in this repo.

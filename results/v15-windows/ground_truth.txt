@@ -57,3 +57,7 @@ BuildNumber : 21996
 ## Power plan
 Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
 
+## Power mode (slider, on AC)
+Best performance
+## Virtualization-based security (Hyper-V under Windows changes TLB behaviour; see docs/decisions.md D7)
+VBS status: 2 (0 off, 1 enabled but not running, 2 running)
