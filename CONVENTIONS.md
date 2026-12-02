@@ -85,7 +85,7 @@ How we write code, docs and commits in this repo. This file is the only place th
 | `chore` | build files, scripts, repo upkeep, committing measured results |
 
 Scope is the area touched: `harness` (`src/common/`, Makefile), an experiment ID (`e2`, `e3`, ...), `sim`, `analysis`, `scripts`, `results`, or the doc name (`plan`, `setup`, `decisions`, `research-notes`, `conventions`, `claude`).
-Examples: `feat(e3): add stride-sweep line-size benchmark`, `chore(results): add E2 ThinkPad Windows run`, `docs(setup): fix ground-truth plot example`.
+Examples: `feat(e3): add stride-sweep line-size benchmark`, `chore(results): add E2 V15 Windows run`, `docs(setup): fix ground-truth plot example`.
 
 **Rules**
 - `main` always builds and runs.

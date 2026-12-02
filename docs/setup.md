@@ -1,6 +1,6 @@
 # Setup guide (Ubuntu and Windows)
 
-Run the same code natively on each laptop, and on both OSes where the laptop dual boots (decision D7). Results go in one folder per machine and OS: `results/<machine>-ubuntu/`, `results/<machine>-windows/`. One `machines/<machine>.md` covers the hardware. The examples below use the ThinkPad (`thinkpad`); replace it with your machine's name.
+Run the same code natively on each laptop, and on both OSes where the laptop dual boots (decision D7). Results go in one folder per machine and OS: `results/<machine>-ubuntu/`, `results/<machine>-windows/`. One `machines/<machine>.md` covers the hardware. The examples below use the Lenovo V15 (`v15`); replace it with your machine's name.
 
 Repo: https://github.com/maryam-riaz/CPU_Detective.git (cloning it creates a folder named `CPU_Detective`).
 
@@ -51,10 +51,10 @@ Pick one logical CPU on a P-core. On a non-hybrid CPU any number works. Use the 
 
 **Run E2 and plot** (from the repo root)
 ```bash
-scripts/run_cache_latency.sh thinkpad-ubuntu 1
-python3 analysis/plot_latency.py results/thinkpad-ubuntu/cache_latency_<timestamp>.csv --mark L1=32K --mark L2=256K --mark L3=4M --out results/thinkpad-ubuntu/plot.png
+scripts/run_cache_latency.sh v15-ubuntu 1
+python3 analysis/plot_latency.py results/v15-ubuntu/cache_latency_<timestamp>.csv --mark L1=32K --mark L2=256K --mark L3=4M --out results/v15-ubuntu/plot.png
 ```
-Use the real file name for `<timestamp>`. The `--mark` sizes are the ThinkPad's; on another machine take them from `results/<machine>-ubuntu/ground_truth.txt`.
+Use the real file name for `<timestamp>`. The `--mark` sizes are the V15's; on another machine take them from `results/<machine>-ubuntu/ground_truth.txt`.
 
 ## B. Windows (MSYS2 + PowerShell)
 
@@ -72,16 +72,16 @@ Use the real file name for `<timestamp>`. The `--mark` sizes are the ThinkPad's;
    It reports what is missing, compiles the benchmark (`scripts\build.ps1`, flags from the Makefile), runs a tiny sweep, and shows whether you are plugged in.
 5. Run the real thing:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name thinkpad-windows -Cpu 2
+   powershell -ExecutionPolicy Bypass -File scripts\run_cache_latency.ps1 -Name v15-windows -Cpu 2
    ```
-   It writes `ground_truth.txt` and the CSV into `results\thinkpad-windows\`.
+   It writes `ground_truth.txt` and the CSV into `results\v15-windows\`.
 6. **Which CPU:** on hybrid Intel CPUs, Windows normally numbers the P-core threads first (0 to 2 x P-cores - 1). Use one of those.
 7. **Plotting:** commit the CSV from Windows, `git pull` in Ubuntu, and plot there; or install Python with `pandas` and `matplotlib` on Windows.
 8. **Ground truth on Windows:** the script's `Win32_CacheMemory` section can be empty. Also read L1/L2/L3 from **CPU-Z** (Caches tab) or Sysinternals **Coreinfo** (`coreinfo -c`), and copy the numbers into `machines/<machine>.md`.
 
 ## C. After each run
 1. Open `ground_truth.txt` and check it has no hostname, username or serial number.
-2. Commit the results on a branch, following [CONVENTIONS.md §9](../CONVENTIONS.md#9-git), e.g. `chore(results): add E2 ThinkPad Ubuntu run`.
+2. Commit the results on a branch, following [CONVENTIONS.md §9](../CONVENTIONS.md#9-git), e.g. `chore(results): add E2 V15 Ubuntu run`.
 3. Add a row to `docs/research-notes.md`: what you saw (knees at what sizes, any surprises) and anything odd (noise, throttling).
 4. Update the Status column in PLAN.md §4 if the experiment's state changed.
 

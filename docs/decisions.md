@@ -30,7 +30,7 @@ One short entry per design decision: what we chose, what else we considered, why
 - **Why:** with one add per pass the loop branch became the bottleneck. On Skylake-family cores, a tiny loop that straddles a 32-byte code boundary runs from the slow decoders (the JCC-erratum microcode fix), so the estimate was about 25 percent low (1.56 GHz instead of 2.1 GHz on the Ubuntu run of 2026-11-23). Unrolling hides the loop overhead.
 
 ## D7 - Native runs only; dual boot gives the Windows-vs-Linux comparison
-- **Chosen:** the ThinkPad (Lenovo V15 G1 IML) runs Windows 11 and Ubuntu 24.04 natively (dual boot). Windows builds use MSYS2 UCRT64 gcc. No WSL or VM runs.
+- **Chosen:** the Lenovo V15 G1 IML (`v15`) runs Windows 11 and Ubuntu 24.04 natively (dual boot). Windows builds use MSYS2 UCRT64 gcc. No WSL or VM runs.
 - **Considered:** WSL2 or a VM for Linux; a live USB.
 - **Why:** virtualisation changes TLB behaviour and adds noise (research question 6). Dual boot gives the same hardware under both OSes, which is proposal Objective 1.
 

@@ -60,6 +60,6 @@ done
 echo "  Hybrid CPU? Look at 'lscpu -e': P-cores have the highest MAXMHZ. Pin to one of those."
 
 echo
-if [ "$problems" -eq 0 ]; then echo "All required items are OK. Next: scripts/run_cache_latency.sh thinkpad-ubuntu <cpu>"
+if [ "$problems" -eq 0 ]; then echo "All required items are OK. Next: scripts/run_cache_latency.sh v15-ubuntu <cpu>"
 else echo "$problems required item(s) missing. Install them, then run this script again."; fi
 make -s clean >/dev/null 2>&1
