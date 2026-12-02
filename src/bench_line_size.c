@@ -32,16 +32,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "common/timer.h"
-
-#if defined(_WIN32)
-  #include <malloc.h>
-  #define ALIGNED_ALLOC(al, sz) _aligned_malloc((sz), (al))
-  #define ALIGNED_FREE(p)       _aligned_free(p)
-#else
-  #define ALIGNED_ALLOC(al, sz) aligned_alloc((al), (sz))
-  #define ALIGNED_FREE(p)       free(p)
-#endif
+#include "common/bench.h"
 
 #define BUF_BYTES    ((size_t)128 << 20)  /* 128 MB: much bigger than any L3 we test */
 #define REGION_BYTES ((size_t)1024)       /* pair method: one region per visit; holds d up to 512 */
@@ -49,29 +40,13 @@
 #define SLOT_BYTES   ((size_t)512)
 #define HOPS         4000000L             /* loads per timing sample */
 
-static uint64_t rng_state = 0x9E3779B97F4A7C15ULL;   /* fixed seed => reproducible runs */
-static uint64_t rng_next(void) {
-    rng_state ^= rng_state << 13;
-    rng_state ^= rng_state >> 7;
-    rng_state ^= rng_state << 17;
-    return rng_state;
-}
-
-static int cmp_double(const void *a, const void *b) {
-    double x = *(const double *)a, y = *(const double *)b;
-    return (x > y) - (x < y);
-}
-
 /* pair: regions in random cycle order; in each region base -> base+d -> next region's base. */
 static void **build_pair_chain(char *buf, size_t d) {
     size_t regions = BUF_BYTES / REGION_BYTES;
     size_t *order = malloc(regions * sizeof *order);
     if (!order) { perror("malloc"); exit(1); }
     for (size_t i = 0; i < regions; i++) order[i] = i;
-    for (size_t i = regions - 1; i > 0; i--) {             /* Fisher-Yates shuffle */
-        size_t j = (size_t)(rng_next() % (i + 1));
-        size_t t = order[i]; order[i] = order[j]; order[j] = t;
-    }
+    shuffle(order, regions);
     for (size_t k = 0; k < regions; k++) {
         char *base = buf + order[k] * REGION_BYTES;
         char *next = buf + order[(k + 1) % regions] * REGION_BYTES;
@@ -95,35 +70,12 @@ static void **build_stride_chain(char *buf, size_t d) {
 static void **build_split_chain(char *buf, size_t o) {
     size_t order[SPLIT_SLOTS];
     for (size_t i = 0; i < SPLIT_SLOTS; i++) order[i] = i;
-    for (size_t i = SPLIT_SLOTS - 1; i > 0; i--) {
-        size_t j = (size_t)(rng_next() % (i + 1));
-        size_t t = order[i]; order[i] = order[j]; order[j] = t;
-    }
+    shuffle(order, SPLIT_SLOTS);
     for (size_t k = 0; k < SPLIT_SLOTS; k++) {
         void *next = buf + order[(k + 1) % SPLIT_SLOTS] * SLOT_BYTES + o;
         memcpy(buf + order[k] * SLOT_BYTES + o, &next, sizeof next);   /* memcpy: unaligned store */
     }
     return (void **)(buf + order[0] * SLOT_BYTES + o);
-}
-
-static int    use_tsc = 1;              /* rdtscp timing (default) or OS wall clock */
-static double tsc_rate_ghz = 0.0;        /* TSC ticks per ns, set in main when use_tsc */
-
-/* Follow the chain `hops` times; returns ns per hop. */
-static double chase(void **start, long hops) {
-    void **p = start;
-    if (use_tsc) {
-        uint64_t c0 = tsc_begin();
-        for (long i = 0; i < hops; i++) p = (void **)*p;  /* each load depends on the previous one */
-        DO_NOT_OPTIMIZE(p);                               /* the loop must finish before the end timestamp */
-        uint64_t c1 = tsc_end();
-        return (double)(c1 - c0) / tsc_rate_ghz / (double)hops;
-    }
-    double t0 = now_ns();
-    for (long i = 0; i < hops; i++) p = (void **)*p;
-    DO_NOT_OPTIMIZE(p);
-    double t1 = now_ns();
-    return (t1 - t0) / (double)hops;
 }
 
 static void measure(FILE *out, const char *method, void **start, size_t d, int reps) {

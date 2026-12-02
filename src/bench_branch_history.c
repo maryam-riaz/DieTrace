@@ -27,28 +27,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include "common/timer.h"
+#include "common/bench.h"
 
 #define MIN_LEN    ((size_t)1 << 16)   /* the pattern is repeated to fill at least this many entries */
 #define RANDOM_LEN ((size_t)1 << 20)   /* random pattern: far longer than any history */
 #define ITERS      (1L << 23)          /* branches per timing sample (about 8 million) */
 #define MAX_PERIOD 65536
-
-static uint64_t rng_state = 0x9E3779B97F4A7C15ULL;   /* fixed seed => reproducible runs */
-static uint64_t rng_next(void) {
-    rng_state ^= rng_state << 13;
-    rng_state ^= rng_state >> 7;
-    rng_state ^= rng_state << 17;
-    return rng_state;
-}
-
-static int cmp_double(const void *a, const void *b) {
-    double x = *(const double *)a, y = *(const double *)b;
-    return (x > y) - (x < y);
-}
-
-static int    use_tsc = 1;              /* rdtscp timing (default) or OS wall clock */
-static double tsc_rate_ghz = 0.0;        /* TSC ticks per ns, set in main when use_tsc */
 
 /* Run the branch over a[0..len) `passes` times; returns ns per branch. */
 static double run(const unsigned char *a, size_t len, long passes) {
