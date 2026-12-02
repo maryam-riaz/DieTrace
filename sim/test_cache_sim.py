@@ -41,6 +41,38 @@ def test_latency_curve_has_a_step_at_capacity():
     assert outside > 40.0           # 4x too big with LRU + cyclic access: nearly all misses
 
 
+def test_tree_plru_victim_follows_the_tree():
+    # 4 ways, one set. Fill A B C D (ways 0..3); touching A then C points the tree at B's half... victim is B.
+    c = Cache(4 * 64, 64, 4, policy="plru")
+    for a in (0, 1, 2, 3):
+        c.access(a * 64)
+    c.access(0)          # A in way 0: root now points right, left node points at way 1
+    c.access(2 * 64)     # C in way 2: root now points left -> victim is way 1 (B)
+    c.access(4 * 64)     # E evicts B
+    assert c.access(1 * 64) is False
+    assert c.access(0) is True
+
+
+def test_policies_agree_while_the_set_is_not_full():
+    for policy in ("lru", "plru", "random"):
+        c = Cache(8 * 64, 64, 8, policy=policy)
+        for _ in range(3):
+            for a in range(8):
+                c.access(a * 64)
+        assert c.misses == 8 and c.hits == 16
+
+
+def test_random_keeps_some_lines_of_a_too_large_cycle():
+    lru = Cache(8 * 64, 64, 8, policy="lru")
+    rnd = Cache(8 * 64, 64, 8, policy="random")
+    for _ in range(50):
+        for a in range(9):
+            lru.access(a * 64)
+            rnd.access(a * 64)
+    assert lru.hits == 0          # LRU misses every access of a 9-line cycle in 8 ways
+    assert rnd.hits > 0
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
