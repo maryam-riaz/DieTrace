@@ -1,6 +1,6 @@
 # Setup guide (Ubuntu and Windows)
 
-Run the same code natively on each laptop, and on both OSes where the laptop dual boots (decision D7). Results go in one folder per machine and OS: `results/<machine>-ubuntu/`, `results/<machine>-windows/`. One `machines/<machine>.md` covers the hardware. The examples below use the Lenovo V15 (`v15`); replace it with your machine's name.
+Run the same code natively on each laptop, and on both OSes where the laptop dual boots (decision D7). Results go in one folder per machine and OS, `results/<machine>-<os>/`: for example `results/v15-ubuntu/`, `results/v15-windows/`, `results/t480-mint/`. One `machines/<machine>.md` covers the hardware. The examples below use the Lenovo V15 (`v15`); replace it with your machine's name.
 
 Repo: https://github.com/maryam-riaz/CPU_Detective.git (cloning it creates a folder named `CPU_Detective`).
 
@@ -12,9 +12,9 @@ Repo: https://github.com/maryam-riaz/CPU_Detective.git (cloning it creates a fol
 3. Run the setup check, then the first E2 run and plot.
 4. Commit the results (section C).
 
-Before every measurement run, follow the measurement rules in [PLAN.md §5](../PLAN.md#5-measurement-rules-follow-on-every-run).
+Before every measurement run, follow the measurement rules in [PLAN.md §5](../PLAN.md#5-measurement-rules-follow-on-every-run). A full measurement is the suite run 3 times, then once more with `--timer wall` (decision D13).
 
-## A. Ubuntu
+## A. Ubuntu (also Ubuntu-based distros such as Linux Mint)
 
 **What to install** (one command):
 ```bash
@@ -41,6 +41,8 @@ make test
 Clone from GitHub inside Ubuntu (do not use the Windows copy of the folder).
 
 **Turbo.** Some Ubuntu installs start with turbo off (`cat /sys/devices/system/cpu/intel_pstate/no_turbo` prints `1`). Turn it on before measuring with `echo 0 | sudo tee /sys/devices/system/cpu/intel_pstate/no_turbo`, and record it in the machine file.
+
+**Power.** Plug in and choose the performance power profile (`powerprofilesctl set performance` where it exists). Check the governor with `cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`; if it is not `performance`, set it with `echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`. The run script records turbo, governor and transparent huge pages in `ground_truth.txt`.
 
 **Which CPU to pin to.** Check whether the CPU is hybrid (12th-gen Intel or newer, or Core Ultra: P-cores plus E-cores):
 ```bash
