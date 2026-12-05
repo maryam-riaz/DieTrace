@@ -11,38 +11,20 @@ L3CacheSize               : 6144
 
 
 
-## Win32_CacheMemory (may be empty or incomplete on some machines; fill machines/<name>.md from CPU-Z or Coreinfo too)
+## CPUID leaf 4 (caches)
+L1 data: 32 KB, line 64 B, 8 ways, 64 sets
+L1 instruction: 32 KB, line 64 B, 8 ways, 64 sets
+L2 unified: 256 KB, line 64 B, 4 ways, 1024 sets
+L3 unified: 6144 KB, line 64 B, 12 ways, 8192 sets
 
-
-Purpose       : L1 Cache
-Level         : 3
-InstalledSize : 256
-MaxCacheSize  : 256
-Associativity : 7
-CacheType     : 5
-LineSize      : 
-BlockSize     : 1024
-
-Purpose       : L2 Cache
-Level         : 4
-InstalledSize : 1024
-MaxCacheSize  : 1024
-Associativity : 5
-CacheType     : 5
-LineSize      : 
-BlockSize     : 1024
-
-Purpose       : L3 Cache
-Level         : 5
-InstalledSize : 6144
-MaxCacheSize  : 6144
-Associativity : 9
-CacheType     : 5
-LineSize      : 
-BlockSize     : 1024
-
-
-
+## CPUID leaf 2 (descriptors; TLBs decoded from Intel SDM Vol. 2A Table 3-12)
+0x63: data TLB, 2 MB/4 MB pages, 4-way, 32 entries; plus 1 GB pages, 4-way, 4 entries
+0x03: data TLB, 4 KB pages, 4-way, 64 entries
+0x76: instruction TLB, 2 MB/4 MB pages, fully associative, 8 entries
+0xFF: no cache descriptors here: see leaf 4
+0xB5: instruction TLB, 4 KB pages, 8-way, 64 entries
+0xF0: 64-byte prefetching
+0xC3: shared second-level TLB (STLB), 4 KB/2 MB pages, 6-way, 1536 entries; plus 1 GB pages, 4-way, 16 entries
 
 ## OS
 
@@ -59,5 +41,6 @@ Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
 
 ## Power mode (slider, on AC)
 Best performance
-## Virtualization-based security (Hyper-V under Windows changes TLB behaviour; see docs/decisions.md D7)
+## Virtualization-based security (Windows runs on Hyper-V when running; see docs/decisions.md D9)
 VBS status: 2 (0 off, 1 enabled but not running, 2 running)
+Security services running: 2 (2 = Memory Integrity; 0 or empty = none)
