@@ -19,8 +19,8 @@
 | L3 size (E2) | 3.9 MB (3.8 MB to 4.0 MB, 4 runs) | 4.0 MB | yes |
 | L3 latency (E2) | 39.8 cycles (39.4 cycles to 40.6 cycles, 4 runs); 9.7 ns (9.7 ns to 10.0 ns, 4 runs) | - | - |
 | Memory latency at the largest size (E2) | 299 cycles (269 cycles to 300 cycles, 4 runs); 73.3 ns (73.1 ns to 73.4 ns, 4 runs) | - | - |
-| L1 dTLB entries, 4 KB pages (E5) | 64 (3 runs, all the same) | - | - |
-| STLB entries, 4 KB pages (E5) | 1448 (3 runs, all the same) | - | - |
+| L1 dTLB entries, 4 KB pages (E5) | 64 (3 runs, all the same) | 64 | yes |
+| STLB entries, 4 KB pages (E5) | 1448 (3 runs, all the same) | 1536 | yes |
 | STLB hit cost (E5) | +9.0 cycles (3 runs, all the same) | - | - |
 | Page walk cost at the largest n (E5) | +30 cycles (+30 cycles to +31 cycles, 3 runs) | - | - |
 | Learned branch pattern length (E6) | 64 branches (3 runs, all the same) | - | - |
