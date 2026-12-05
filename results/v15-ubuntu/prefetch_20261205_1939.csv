@@ -1,0 +1,12 @@
+# bench=prefetch buf_bytes=67108864 reps=7 pinned_cpu=1 pin_ok=1 timer=rdtscp+lfence tsc_ghz=2.5920 cpu_ghz_est=4.085
+pattern,stride_bytes,ns_min,ns_median,cycles_min,ghz_local
+stride,64,4.5387,4.5936,18.32,4.036
+stride,128,12.3940,12.4688,45.52,3.673
+stride,256,22.6524,22.7332,92.53,4.085
+stride,512,36.8424,37.0672,150.49,4.085
+stride,1024,48.9727,49.4566,200.02,4.084
+stride,2048,56.1075,56.2314,229.22,4.085
+stride,4096,69.3211,69.7471,269.79,3.892
+stride,8192,69.7330,69.9769,279.66,4.010
+down,64,5.4009,5.4297,22.06,4.085
+random,0,73.1357,73.3345,298.70,4.084
