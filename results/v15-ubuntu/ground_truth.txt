@@ -13,7 +13,7 @@ Thread(s) per core:                   2
 Core(s) per socket:                   2
 Socket(s):                            1
 Stepping:                             12
-CPU(s) scaling MHz:                   90%
+CPU(s) scaling MHz:                   92%
 CPU max MHz:                          4100.0000
 CPU min MHz:                          400.0000
 BogoMIPS:                             5199.98
@@ -46,3 +46,24 @@ index0: level=1 type=Data size=32K line=64 ways=8 sets=64
 index1: level=1 type=Instruction size=32K line=64 ways=8 sets=64
 index2: level=2 type=Unified size=256K line=64 ways=4 sets=1024
 index3: level=3 type=Unified size=4096K line=64 ways=16 sets=4096
+
+## CPUID leaf 4 (caches)
+L1 data: 32 KB, line 64 B, 8 ways, 64 sets
+L1 instruction: 32 KB, line 64 B, 8 ways, 64 sets
+L2 unified: 256 KB, line 64 B, 4 ways, 1024 sets
+L3 unified: 4096 KB, line 64 B, 16 ways, 4096 sets
+
+## CPUID leaf 2 (descriptors; TLBs decoded from Intel SDM Vol. 2A Table 3-12)
+0x63: data TLB, 2 MB/4 MB pages, 4-way, 32 entries; plus 1 GB pages, 4-way, 4 entries
+0x03: data TLB, 4 KB pages, 4-way, 64 entries
+0x76: instruction TLB, 2 MB/4 MB pages, fully associative, 8 entries
+0xFF: no cache descriptors here: see leaf 4
+0xB5: instruction TLB, 4 KB pages, 8-way, 64 entries
+0xF0: 64-byte prefetching
+0xC3: shared second-level TLB (STLB), 4 KB/2 MB pages, 6-way, 1536 entries; plus 1 GB pages, 4-way, 16 entries
+
+## transparent huge pages (E5 assumes 4 KB pages)
+always [madvise] never
+
+## turbo and governor
+no_turbo: 0  governor: performance
