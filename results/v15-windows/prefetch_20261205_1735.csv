@@ -1,0 +1,12 @@
+# bench=prefetch buf_bytes=67108864 reps=7 pinned_cpu=2 pin_ok=1 timer=wall_clock tsc_ghz=0.0000 cpu_ghz_est=4.080
+pattern,stride_bytes,ns_min,ns_median,cycles_min,ghz_local
+stride,64,4.4450,4.5700,18.18,4.090
+stride,128,12.3842,12.4770,50.66,4.091
+stride,256,22.8056,22.9093,92.11,4.039
+stride,512,35.3258,35.4976,144.50,4.090
+stride,1024,47.9650,48.4140,195.96,4.085
+stride,2048,53.7916,54.1514,214.43,3.986
+stride,4096,67.9476,68.2314,277.94,4.091
+stride,8192,77.0307,77.3370,314.77,4.086
+down,64,4.9820,5.0119,20.36,4.087
+random,0,76.1226,76.2822,311.38,4.090
