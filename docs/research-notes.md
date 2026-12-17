@@ -2,14 +2,14 @@
 
 Use this as a running log. One entry per finding, newest at the bottom. Keep it factual: what was tried, what happened, what it means.
 
-## Open research questions (answer these with experiments or reading, then record the answer below)
+## Research questions resolved for the report
 
-1. **Line size.** Which method gives a clean, prefetcher-proof signal on real hardware: a stride sweep over a sequential dependent chain, or a block-wise random walk? Where does each fail?
-2. **Associativity beyond L1.** L2/L3 are physically indexed (and Intel L3 uses hashed slices), so a virtual-address stride does not map to one set. Is this measurable with huge pages, or do we limit the claim to L1 and say why?
-3. **Branch predictor.** What does "history length" mean for the tests we can run (periodic random pattern length vs. number of distinct branches)? What exactly can we claim from the curve?
-4. **Mispredict penalty.** Perf counters (Linux) vs. pure timing difference: how close do they agree?
-5. **Hybrid CPUs.** If a laptop has P- and E-cores, which logical CPUs are P-cores and how do we pin to each one? *Not applicable to the V15 (i3-10110U is not hybrid); still open for the second CPU.*
-6. **Hypervisors/WSL.** Does running under WSL2 / a VM change the curves (TLB, noise)? Decide whether to allow it or require native runs. *Answered: native runs only (decision D7).*
+1. **Line size (D10).** The split-load test gave 64 B in every configuration. Adjacent-line fetching can explain the 128 B pair step. A predictable stride also invites prefetching, so neither alternative identifies the line reliably here.
+2. **Associativity (D15).** Report eight ways for L1d only. The [layout controls](../results/t480-mint/e2-layout/README.md) demonstrate conflicts. They do not recover the L2 index function or the L3 slice mapping.
+3. **Branch learning (D11).** E6 measures the last tested period below a threshold before its first crossing above 64. The result applies to one repeating branch and gives no hardware history-register width.
+4. **Misprediction penalty.** The V15 Ubuntu [counter run](../results/v15-ubuntu/perf/README.md) gave 26.8 cycles by timing, inside the 25.1 to 26.9 range recorded in the session. The counters cover the whole process in 100 ms intervals. The files do not label the exact pattern in each interval.
+5. **Hybrid CPUs.** Both machine files identify homogeneous cores. Hybrid scheduling was outside this sample.
+6. **Virtualization (D7, D9).** Both laptops booted each OS directly. Windows ran with VBS active. We did not measure a matched VBS-off or WSL configuration, so the effect remains unresolved.
 
 ## Log
 

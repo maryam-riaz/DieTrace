@@ -1,27 +1,19 @@
-# Reading list
+# Reading list and citation checks
 
-Titles and authors are from memory: **search for each one, confirm the details, and add the link and publication info before citing it in the report.**
+The [report bibliography](../report/references.bib) holds the publication metadata. The links below identify what each source supports. Machine-specific observations come from the four archived datasets.
 
-## From our submitted proposal (still confirm page/venue details before the final report)
-- [1] A. Abel and J. Reineke, "Reverse engineering of cache replacement policies in Intel microprocessors and their evaluation," Proc. IEEE ISPASS, 2014. Needed for the replacement-policy experiment (E9).
-- [2] A. Abel and J. Reineke, "nanoBench: A low-overhead tool for running microbenchmarks on x86 systems," arXiv:1911.03282. Read how it controls noise and uses performance counters.
+## Measurement and inference
 
-## Core technique papers and tools
-- Saavedra and Smith, "Measuring cache and TLB performance and their effect on benchmark runtimes", IEEE Transactions on Computers, 1995. The classic stride-sweep method.
-- Stefan Manegold (CWI), "Calibrator": a cache and TLB calibration tool built on the same idea as this project. Read how it finds sizes, line sizes and latencies.
-- Ulrich Drepper, "What Every Programmer Should Know About Memory" (2007). Cache structure, associativity, TLBs, prefetching.
-- Agner Fog, "The microarchitecture of Intel, AMD and VIA CPUs" (and his "Optimizing software in C++"). Branch prediction behaviour per CPU generation.
+- [Saavedra and Smith, IEEE Transactions on Computers, 1995](https://doi.org/10.1109/12.467697) and [Manegold and Boncz, Cache-Memory and TLB Calibration Tool](https://homepages.cwi.nl/~manegold/Calibrator/doc/calibrator.pdf) cover cache and translation measurements.
+- [Abel and Reineke, ISPASS 2014](https://doi.org/10.1109/ISPASS.2014.6844475) motivates the replacement experiments. The [authors’ paper](https://embedded.cs.uni-saarland.de/publications/ISPASS14.pdf) provides the method.
+- [Abel and Reineke, ISPASS 2020](https://doi.org/10.1109/ISPASS48437.2020.00014) is the published nanoBench paper. The [preprint](https://arxiv.org/abs/1911.03282) appeared in the proposal.
+- [Mytkowicz et al., ASPLOS 2009](https://doi.org/10.1145/1508244.1508275) discusses systematic measurement bias. [Bhargava et al., ASPLOS 2008](https://doi.org/10.1145/1346281.1346286) explains nested translation. The latter does not establish the cause of the Windows/Linux timing differences.
 
-## Measurement rigor
-- Mytkowicz et al., "Producing wrong data without doing anything obviously wrong!", ASPLOS 2009. How innocent environment changes bias results. Cite this in the methodology section.
-- Bhargava et al., "Accelerating two-dimensional page walks for virtualized systems", ASPLOS 2008. Why a TLB miss costs more under a hypervisor (nested page tables). Cite it for the VBS discussion (decision D9).
-- Linux `perf_event_open(2)` man page: hardware counters for cache misses and branch mispredictions (ground truth for the branch experiments).
+## Processor and system documentation
 
-## Ground truth for comparison
-- WikiChip (per-CPU cache sizes, ways, latencies).
-- Chips and Cheese articles (CPU reviews built on pointer-chasing latency tests: good for sanity-checking your curves).
-- Intel documentation for each test CPU (cite the exact page).
+- Intel lists the shared cache capacities for the [i5-8350U](https://www.intel.com/content/www/us/en/products/sku/124969/intel-core-i58350u-processor-6m-cache-up-to-3-60-ghz/specifications.html) and [i3-10110U](https://www.intel.com/content/www/us/en/products/sku/196451/intel-core-i310110u-processor-4m-cache-up-to-4-10-ghz/specifications.html). For L1/L2 geometry and TLB descriptors use the archived CPUID and sysfs output with the [Intel manual](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf), volume 2. A cache capacity specification does not specify latency.
+- Linux documents [perf_event_open](https://man7.org/linux/man-pages/man2/perf_event_open.2.html) and [transparent huge pages](https://www.kernel.org/doc/html/latest/admin-guide/mm/transhuge.html).
 
-## Textbook
-- Hennessy and Patterson, *Computer Architecture: A Quantitative Approach*: memory hierarchy chapter, and the branch prediction section of the instruction-level parallelism chapter.
-- Course lecture slides: Lectures 27 to 34 (caches, virtual memory) and Lectures 25 to 26 (hazards, branch handling).
+## Further reading
+
+[Hennessy and Patterson, sixth edition](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1), [Drepper, 2007](https://gwern.net/doc/cs/hardware/2007-drepper.pdf) and [Fog’s microarchitecture guide](https://www.agner.org/optimize/microarchitecture.pdf) provide context. The original list also suggested WikiChip, Chips and Cheese and lectures 25–26 and 27–34. These are reading leads only. No numerical result depends on an unspecified review or unavailable slide.
