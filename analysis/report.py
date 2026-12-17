@@ -97,6 +97,28 @@ def mark(ok):
     return "yes" if ok else "**no**"
 
 
+def e2_results(runs, warnings):
+    """Match repeated E2 sweeps before pooling estimates by cache level."""
+    frames = [df for _, _, df in runs]
+    results = []
+    tied = False
+    for i, (filename, _, df) in enumerate(runs):
+        levels, rejected = infer.cache_consensus(df, frames[:i] + frames[i + 1:])
+        for p, votes in rejected:
+            warnings.append(f"In `{filename}`, the {p.cycles:.1f}-cycle plateau from "
+                            f"{size_str(p.low_bytes)} to {size_str(p.high_bytes)} was "
+                            f"supported by {votes} of {len(runs) - 1} other runs. "
+                            "The plot retains these points but the detector skips this plateau.")
+            tied |= 2 * votes == len(runs) - 1
+        # Even when no flat region was detected the largest measured point is available.
+        results.append(levels or [{"cycles": df["cycles_min"].iloc[-1], "ns": df["ns_min"].iloc[-1]}])
+    if tied or len({len(r) for r in results}) > 1:
+        warnings.append("The runs disagree on cache levels. Cache estimates and simulation are omitted "
+                        "to avoid combining different levels.")
+        return [r[-1:] for r in results]
+    return results
+
+
 def simulate(levels, line, ways, mem_cycles, max_bytes):
     """Simulated cycles per load over the E2 size range; levels = [(size, cycles)], ways per level."""
     spec = []
@@ -159,12 +181,12 @@ def main():
         sections.append(("E4: L1d associativity", "e4_associativity.png", runs["associativity"][-1][0]))
 
     if "cache_latency" in runs:
-        res = [infer.cache_levels(df) for _, _, df in runs["cache_latency"]]
+        res = e2_results(runs["cache_latency"], warnings)
         names = ["L1d", "L2", "L3"]
         extra = sum(len(r) > len(names) + 1 for r in res)
         if extra:
-            warnings.append(f"{extra} of {len(res)} E2 runs have extra plateaus. Levels are numbered in order, "
-                            "so cache labels and simulator parameters may be unreliable.")
+            warnings.append(f"{extra} of {len(res)} E2 runs have extra plateaus. The table lists only "
+                            "the first three levels in order. Their labels may be unreliable.")
         inferred_levels = []
         for i, lvl in enumerate(names):
             sizes = [r[i]["size_bytes"] for r in res if len(r) > i + 1]
@@ -190,7 +212,9 @@ def main():
 
         sim, spec_text = None, "not run: E2 did not find three cache levels"
         ways = [l1_ways or (doc.get("L1d") or {}).get("ways"), (doc.get("L2") or {}).get("ways"), (doc.get("L3") or {}).get("ways")]
-        if len(inferred_levels) == 3 and all(ways):
+        if extra:
+            spec_text = "not run: ambiguous extra cache levels"
+        elif len(inferred_levels) == 3 and all(ways):
             max_bytes = int(runs["cache_latency"][0][2]["size_bytes"].max())
             s, c, spec = simulate(inferred_levels, line, ways, statistics.median(mem_c), max_bytes)
             sim = (s, c)
@@ -199,8 +223,10 @@ def main():
         marks = [(lvl, (doc.get(lvl) or {}).get("bytes")) for lvl in names if (doc.get(lvl) or {}).get("bytes")]
         labelled = [(f"{f} ({m.get('timer', '?')})", df) for f, m, df in runs["cache_latency"]]
         plots.cache_latency(labelled, os.path.join(out_dir, "e2_cache_latency.png"), marks=marks, sim=sim)
+        method = (f" A cache plateau must overlap in working-set size and agree within {infer.MATCH:.0%} "
+                  "in cycles with a strict majority of the other runs (D16)." if len(res) >= 3 else "")
         sections.append(("E2: cache sizes and latencies, with the simulator validation", "e2_cache_latency.png",
-                         ", ".join(f for f, _, _ in runs["cache_latency"]) + f". Simulator parameters: {spec_text}"))
+                         ", ".join(f for f, _, _ in runs["cache_latency"]) + f".{method} Simulator parameters: {spec_text}"))
 
     if "tlb" in runs:
         res = [infer.tlb(df) for _, _, df in runs["tlb"]]

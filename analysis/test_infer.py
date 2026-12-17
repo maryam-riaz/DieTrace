@@ -5,7 +5,8 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from infer import associativity, branch_history, cache_levels, line_size, miss_rate, prefetch, replacement, tlb  # noqa: E402
+from infer import (associativity, branch_history, cache_consensus, cache_levels, line_size,  # noqa: E402
+                   miss_rate, prefetch, replacement, tlb)
 
 
 def e2_curve(levels, mem, per_doubling=4, lo_kb=4, hi_kb=65536):
@@ -33,6 +34,40 @@ def test_noise_within_flat_tolerance_does_not_add_levels():
     df = e2_curve([(32 * 1024, 4.0), (256 * 1024, 12.0)], 200.0)
     df["cycles_min"] = df["cycles_min"] * [1.03 if i % 2 else 0.98 for i in range(len(df))]
     assert len(cache_levels(df)) == 3
+
+
+def test_transient_step_is_skipped_before_recomputing_crossings():
+    caps = [(32768, 4), (262144, 12), (4194304, 42)]
+    clean = e2_curve(caps, 280)
+    noisy = e2_curve([caps[0], (98304, 12), (262144, 18), caps[2]], 280)
+    original = cache_levels(noisy)
+    assert len(original) == 5
+    assert cache_consensus(noisy, [clean]) == (original, [])
+    levels, rejected = cache_consensus(noisy, [clean, e2_curve(caps, 280, per_doubling=8)])
+    assert [(p.cycles, votes) for p, votes in rejected] == [(18, 0)]
+    assert [level["cycles"] for level in levels] == [4, 12, 42, 280]
+    assert 262144 <= levels[1]["size_bytes"] <= 262144 * 2 ** 0.25
+    assert levels[2:] == cache_levels(clean)[2:]
+    assert cache_levels(noisy) == original
+
+
+def test_real_fourth_level_survives_a_strict_majority_of_peers():
+    caps = [(32768, 4), (262144, 12), (2097152, 32), (8388608, 75)]
+    curve = e2_curve(caps, 300)
+    other = e2_curve(caps[:-1], 300)
+    levels, rejected = cache_consensus(curve, [other, curve.copy(), curve.copy()])
+    assert not rejected
+    assert levels == cache_levels(curve)
+    assert levels[3]["level"] == "L4"
+
+
+def test_equal_latencies_at_disjoint_sizes_do_not_match():
+    curve = e2_curve([(32768, 4), (262144, 12)], 200)
+    shifted = curve.copy()
+    shifted["size_bytes"] *= 32
+    levels, rejected = cache_consensus(curve, [shifted, shifted.copy()])
+    assert [p.cycles for p, _ in rejected] == [4, 12]
+    assert levels == [cache_levels(curve)[-1]]
 
 
 def test_line_size_from_split_spikes_and_pair_step():

@@ -9,6 +9,8 @@ E2 cache_levels(): plateaus are runs of neighbouring points whose latency differ
 Runs closer than MERGE in latency are one level. A cache's capacity is where the curve crosses the
 geometric mean of its plateau and the next one (interpolated in log-log), so a slow ramp (TLB misses,
 physical page placement) does not move the answer much. Plateau latency = median of the plateau.
+For repeated sweeps, cache_consensus() checks each plateau against the other runs before computing
+crossings. A transient step can otherwise shift every subsequent cache label by one.
 
 E3 line_size(): split method: the offsets where a load costs SPIKE x the median are line boundaries;
 the line size is the median gap between them. pair method: the smallest d whose cost per load is
@@ -41,6 +43,7 @@ import argparse
 import math
 import os
 import sys
+from typing import NamedTuple
 
 import pandas as pd
 
@@ -48,6 +51,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from cache_sim import POLICIES, Cache  # noqa: E402
 
 FLAT = 0.08     # neighbouring points within 8 percent belong to the same plateau
+MATCH = 0.08    # maximum relative difference between plateau medians across E2 runs (D16)
 MERGE = 0.25    # plateaus within 25 percent of each other are the same level
 MIN_POINTS = 3  # a plateau needs at least this many points
 SPIKE = 1.3     # a cost this many times the baseline counts as a step
@@ -95,19 +99,60 @@ def _crossing(sizes, cycles, lo, hi, target):
     return None
 
 
+class _Plateau(NamedTuple):
+    start: int
+    end: int
+    low_bytes: int
+    high_bytes: int
+    cycles: float
+
+
+def _candidates(df):
+    sizes = df["size_bytes"].reset_index(drop=True)
+    cycles = df["cycles_min"].reset_index(drop=True)
+    return [_Plateau(a, b, sizes[a], sizes[b], float(cycles[a:b + 1].median()))
+            for a, b in _plateaus(sizes, cycles)]
+
+
+def _matches(p, q):
+    # Compare byte ranges, since two sweeps can sample different sizes at the same row.
+    return (max(p.low_bytes, q.low_bytes) <= min(p.high_bytes, q.high_bytes)
+            and max(p.cycles, q.cycles) <= (1 + MATCH) * min(p.cycles, q.cycles))
+
+
+def cache_consensus(df, references):
+    """E2 levels and rejected (plateau, vote count) pairs. References must exclude df itself."""
+    if len(references) < 2:
+        return cache_levels(df), []
+    candidates = _candidates(df)
+    # The terminal range is the memory anchor, never a vote for a cache.
+    peers = [_candidates(ref)[:-1] for ref in references]
+    kept, rejected = [], []
+    for p in candidates[:-1]:
+        votes = sum(any(_matches(p, q) for q in run) for run in peers)
+        if 2 * votes > len(peers):
+            kept.append(p)
+        else:
+            rejected.append((p, votes))
+    return _levels(df, kept + candidates[-1:]), rejected
+
+
 def cache_levels(df):
     """E2: list of {level, size_bytes, cycles, ns} for each cache, then one entry for memory (size None)."""
+    return _levels(df, _candidates(df))
+
+
+def _levels(df, plats):
     sizes = df["size_bytes"].reset_index(drop=True)
     cycles = df["cycles_min"].reset_index(drop=True)
     ns = df["ns_min"].reset_index(drop=True)
-    plats = _plateaus(sizes, cycles)
     levels = []
-    for k, (a, b) in enumerate(plats):
-        lat = float(cycles[a:b + 1].median())
-        entry = {"level": f"L{k + 1}", "size_bytes": None, "cycles": lat, "ns": float(ns[a:b + 1].median())}
+    for k, p in enumerate(plats):
+        entry = {"level": f"L{k + 1}", "size_bytes": None, "cycles": p.cycles,
+                 "ns": float(ns[p.start:p.end + 1].median())}
         if k + 1 < len(plats):
-            nxt = float(cycles[plats[k + 1][0]:plats[k + 1][1] + 1].median())
-            entry["size_bytes"] = _crossing(sizes, cycles, b, plats[k + 1][0], math.sqrt(lat * nxt))
+            nxt = plats[k + 1]
+            entry["size_bytes"] = _crossing(sizes, cycles, p.end, nxt.start, math.sqrt(p.cycles * nxt.cycles))
         else:
             entry["level"] = "memory"
             entry["cycles"], entry["ns"] = float(cycles.iloc[-1]), float(ns.iloc[-1])   # largest size measured
