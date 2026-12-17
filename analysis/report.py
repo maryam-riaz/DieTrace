@@ -102,8 +102,10 @@ def e2_results(runs, warnings):
     frames = [df for _, _, df in runs]
     results = []
     tied = False
+    intact = False
     for i, (filename, _, df) in enumerate(runs):
         levels, rejected = infer.cache_consensus(df, frames[:i] + frames[i + 1:])
+        intact |= not rejected
         for p, votes in rejected:
             warnings.append(f"In `{filename}`, the {p.cycles:.1f}-cycle plateau from "
                             f"{size_str(p.low_bytes)} to {size_str(p.high_bytes)} was "
@@ -112,11 +114,17 @@ def e2_results(runs, warnings):
             tied |= 2 * votes == len(runs) - 1
         # Even when no flat region was detected the largest measured point is available.
         results.append(levels or [{"cycles": df["cycles_min"].iloc[-1], "ns": df["ns_min"].iloc[-1]}])
-    if tied or len({len(r) for r in results}) > 1:
+    # Equal counts alone are insufficient: voting can erase the same real level
+    # from every sweep when its latency varies. Require one intact reference.
+    if not intact:
+        warnings.append("Every run lost a plateau during voting. A real level may have been removed "
+                        "from every sweep, so cache estimates and simulation are omitted.")
+    elif tied or len({len(r) for r in results}) > 1:
         warnings.append("The runs disagree on cache levels. Cache estimates and simulation are omitted "
                         "to avoid combining different levels.")
-        return [r[-1:] for r in results]
-    return results
+    else:
+        return results
+    return [r[-1:] for r in results]
 
 
 def simulate(levels, line, ways, mem_cycles, max_bytes):

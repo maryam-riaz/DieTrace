@@ -70,3 +70,25 @@ def test_disagreement_with_no_ties_preserves_memory_measurements():
     assert [len(r) for r in results] == [1] * 4
     assert [r[-1]["cycles"] for r in results] == [280, 280, 280, 310]
     assert "omitted" in warnings[-1]
+
+
+def test_variable_middle_latency_cannot_shift_every_cache_label(tmp_path, monkeypatch):
+    from test_infer import e2_curve
+
+    for cost in (10, 12, 14):
+        curve = e2_curve([(32768, 4), (262144, cost), (4194304, 42)], 280)
+        with (tmp_path / f"{cost}.csv").open("w") as f:
+            f.write("# bench=cache_latency timer=rdtscp+lfence\n")
+            curve.to_csv(f, index=False)
+    monkeypatch.setattr(sys, "argv", ["report.py", str(tmp_path)])
+
+    def check_plot(curves, out, marks, sim):
+        assert len(curves) == 3 and sim is None
+
+    monkeypatch.setattr(report.plots, "cache_latency", check_plot)
+    report.main()
+    md = (tmp_path / "report/report.md").read_text()
+    assert "Every run lost a plateau" in md
+    assert "| L2 latency (E2) | 42" not in md
+    assert "| L1d size (E2) | - |" in md
+    assert "280 cycles (3 runs, all the same)" in md
