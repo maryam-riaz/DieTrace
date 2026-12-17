@@ -1,0 +1,18 @@
+\topic{ARCHITECTURE}{Cache sets, translations and prediction}
+\sub{Capacity versus placement}
+A set-associative cache has $S$ sets, $W$ ways per set and $B$ bytes per line. Its data capacity is $C=SWB$. In a simple modulo-indexed cache a byte address $a$ maps to set
+\[
+  s(a)=\lfloor a/B\rfloor\bmod S.
+\]
+For a 32 KiB cache with eight ways and 64-byte lines, $S=64$. The distance between two lines that map to the same set is $64\times64=4096$ bytes. Nine lines at this spacing occupy just 576 bytes of data, yet the set cannot hold them all. This is the principle behind E4.
+
+A serial load chain exposes latency because each address comes from the preceding load. Independent loads could overlap and reveal throughput instead. Predictable address sequences can also let a prefetcher request lines early. E2 randomises the order to reduce this advantage. E8 restores regularity deliberately to measure its effect \cite{hp,saavedra}.
+
+\sub{Address translation}
+The translation lookaside buffer (TLB) caches mappings from virtual to physical pages. A 64-entry data TLB covering 4 KiB pages has a nominal reach of 256 KiB. This coincides with the private L2 size of both processors. A slowdown near that point could include both translation and data-cache misses. E5 compares sparse and packed addresses to separate their contributions approximately.
+
+\sub{Prediction and speculation}
+A processor predicts the direction of a conditional branch before the outcome is known. A wrong prediction discards speculative work. With a short repeating outcome pattern, prior outcomes may predict the next one. With a much longer pattern, the same instruction can be costly even though the code has barely changed.
+
+The predictor can use histories, tables and mechanisms shared with other branches. A pattern period counts outcomes in our program. Hardware history length counts information used by the predictor. A timing experiment on one branch does not uniquely identify the latter.
+\point{The same measured delay can have several causes. Each experiment changes one feature of the access stream and checks what else could move with it.}

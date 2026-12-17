@@ -1,0 +1,23 @@
+\topic{TEST SYSTEMS}{Two laptops and four configurations}
+The ThinkPad T480 uses the Intel Core i5-8350U. The Lenovo V15 G1 IML uses the Core i3-10110U. Intel lists 6 and 4 MB of shared cache respectively \cite{t480,v15}. We use binary units for the measured sizes throughout. The hardware records combine CPUID cache and TLB descriptors, Linux sysfs and Windows system information.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}\toprule
+\textbf{Property} & \textbf{T480} & \textbf{V15}\\\midrule
+Physical cores / threads & 4 / 8 & 2 / 4\\
+L1 data per core & 32 KiB, 8 ways & 32 KiB, 8 ways\\
+L2 per core & 256 KiB, 4 ways & 256 KiB, 4 ways\\
+Shared L3 & 6 MiB, 12 ways & 4 MiB, 16 ways\\
+Line size & 64 B & 64 B\\
+Windows & 11 Pro, build 26200 & 11 Pro, build 21996\\
+Linux & Mint 22.1 & Ubuntu 24.04\\
+Pinned CPU, Windows / Linux & 2 / 1 & 2 / 1\\
+Memory Integrity on Windows & On & Off\\\bottomrule
+\end{tabular}
+\end{center}
+Both systems have homogeneous cores. Logical numbering differs between operating systems. On Mint, CPUs 1 and 5 share core 1. Windows CPU 2 maps to core 1 by the recorded numbering. Affinity prevents migration but leaves the sibling and shared cache available to other work.
+
+\sub{Conditions and coverage}
+We used AC power, performance settings and turbo during the full suites. Linux used GCC 13.3.0. Windows used GCC 16.2.0 in MSYS2 UCRT64. The source and optimisation level were common, while the compiler versions and OS interfaces differed. We booted each OS directly. Both Windows installations ran with VBS active.
+
+The full T480 runs took place on 3 December (Windows) and 17 December (Mint), and both V15 suites on 5 December 2026. The four folders contain 18 TSC and seven wall-clock E2 sweeps. E3 through E9 each use three TSC passes per configuration, with E6 and E7 sharing the same data. The results below retain outlying runs. The supplementary page tests and counter trace are analysed separately.

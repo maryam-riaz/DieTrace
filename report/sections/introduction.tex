@@ -1,0 +1,24 @@
+\topic{RESEARCH QUESTION}{What can a timing curve reveal?}
+A processor can report a 6 MiB cache while a program starts slowing down well before its working set reaches 6 MiB. The reported capacity describes how much data the hardware can store. The timing curve also reflects which sets the program uses, how often it needs address translation, and what other work shares the cache. This distinction motivates CPU Detective.
+
+We chose two processors with similar private caches and different shared capacities. This gives the experiment a useful control. A detector should return similar L1 and L2 measurements on both machines while distinguishing their last-level caches. Booting each laptop into two operating systems gives us a second comparison with the CPU held fixed.
+
+\sub{Objectives from the proposal}
+\begin{enumerate}
+\item Build a common timing harness for Windows and Linux. Check repeatability across sweeps, and compare the processor timestamp counter with elapsed wall time.
+\item Infer cache capacity, latency, line size and the length of a repeating branch pattern that a predictor can learn. Extend the measurements to associativity, translation, prefetching and replacement.
+\item Test the inferred parameters against the machine descriptions and published specifications. Feed the resulting geometry and costs to a cache simulator and compare its predictions with the original curves.
+\end{enumerate}
+\sub{How the evidence fits together}
+\begin{center}\sffamily\small
+\begin{tabular}{@{}lp{.68\linewidth}@{}}
+\toprule
+\textbf{Stage} & \textbf{Output passed to the next stage}\\\midrule
+C benchmarks & Dependent loads or a controlled branch stream\\
+Timing harness & Per-point minima, medians and clock estimates in CSV\\
+Python inference & Boundaries, costs and policy scores for each run\\
+Validation & Hardware comparisons and simulated timing curves\\
+Reporting & Per-platform reports and paired comparisons\\\bottomrule
+\end{tabular}
+\end{center}
+Experiments use ordinary user-space code. A separate utility reads hardware descriptions for validation. We retain failed comparisons because they help locate assumptions that matter for interpreting the next measurement.

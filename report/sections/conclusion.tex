@@ -1,0 +1,14 @@
+\topic{CONCLUSIONS}{What CPU Detective recovered}
+The most reliable measurements came from experiments in which the hardware property had a distinctive signature. An eight-byte load crossing a cache line produced peaks exactly 64 bytes apart. A set-conflict sweep found eight ways and 64 sets. The product of those quantities gave 32 KiB independently of the 35 KiB capacity estimate from a pointer chase.
+
+\sub{Outcome against the objectives}
+\textbf{Repeatable timing.} The harness ran on both laptops under Windows and Linux, with explicit affinity, clock calibration and a second timing path. The wall-clock branch penalty estimates differed from their TSC medians by at most about 0.21 cycles. The disturbed cache run illustrates the limits of that repeatability.
+
+\textbf{Parameter inference.} The tool distinguished the two shared-cache capacities and detected both translation steps. Tree pseudo-LRU best explained all twelve TSC replacement runs. The branch experiment measured a repeatable difference in the largest learned period. It leaves the internal predictor organisation open.
+
+\textbf{Validation.} Eleven of twelve median cache sizes passed the original criterion. The simulator reproduced the broad hierarchy but missed the gradual transition to memory. The failed Mint comparison prompted an additional experiment that moved the local crossing by roughly one MiB through a page-backing change.
+
+\sub{Next research questions}
+A follow-up study could tag benchmark phases in hardware-counter traces and collect per-level misses for each working set. That would test whether extra latency near the boundary comes mainly from cache misses or translation. A separate evaluation on processors held out during detector design would test whether the agreement rule transfers. Matched compiler versions and controlled scheduling would make the branch comparison easier to interpret.
+
+\point{A timing curve can recover architectural structure when the test controls competing effects. Where those effects remain coupled, the transition itself is the defensible measurement.}

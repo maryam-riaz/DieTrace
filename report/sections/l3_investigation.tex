@@ -1,0 +1,31 @@
+\topic{FOLLOW-UP EXPERIMENTS}{Why did Mint underestimate L3?}
+\sub{First control \quad Same chain, different addresses}
+The E2 labelling error and the low L3 estimate raised separate questions. Could an intermediate step appear while the data still fit nominally in L2? Would the later transition also depend on page backing? We isolated the first question with small chains at 64, 128 and 192 KiB.
+
+\fig[1]{t480-mint/e2-layout/diagnostic.png}{Left, the original T480 Mint sweeps separate below the nominal L2 limit. Right, deliberately concentrating addresses raises the 192 KiB cost even within a single large page.}
+
+We replayed the same chain in eight regions, reversing the order on the second pass. At 192 KiB the median of the timing minima was 4.55 ns for ordinary pages and 3.37 ns within a verified huge page. Changing the page size could change both translation and physical placement.
+
+A second control kept the mapping fixed within one 2 MiB page. One layout used only even 4 KiB chunks. The other alternated chunk parity after each group of eight. The balanced layout took 3.35 ns at 192 KiB. The even layout took 7.70 ns. Both layouts took about 3.36 ns at 128 KiB.
+
+A simple model explains the threshold. The 1024 L2 sets form sixteen groups of 64 sets under modulo indexing. Using only eight groups gives $8\times64\times4\times64=131072$ bytes of effective capacity. The test shows that set conflicts can reproduce an early rise. The original sweeps did not record physical mappings, so this mechanism remains a plausible explanation for those curves.
+
+\clearpage
+\sub{Second control \quad Moving the L3 transition}
+We swept 1--16 MiB at twelve points per doubling. Each of three processes allocated an ordinary-page pool and a huge-page pool using Linux mapping advice \cite{thp}. We verified their backing through \texttt{/proc/self/smaps}. At each size the two chains used the same shuffle. We alternated which pool went first and reversed the starting order for the second sweep. Every point used seven repetitions of $2^{21}$ dependent loads.
+
+\fig[1]{t480-mint/e2-l3/transition.png}{Paired T480 measurements. Near 6 MiB ordinary pages cost more in every pair. The shaded range shows that the size of the difference varied.}
+
+We defined local endpoints by the median costs in the 1--1.5 and 12--16 MiB bands. For each curve we interpolated the first crossing of their geometric mean. The table reports the median location across pairs. We then changed either the sampling density or the definition of the target.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Transition marker & 4 KiB pages & 2 MiB pages\\\midrule
+Geometric, 12 points per doubling &5.14 MiB&6.16 MiB\\
+Same target, every third point &5.15 MiB&6.21 MiB\\
+Arithmetic, 12 points per doubling &5.93 MiB&6.50 MiB\\\bottomrule
+\end{tabular}
+\end{center}
+Changing page backing moved the geometric crossing later in every pair. Finer spacing alone had little effect on the median. The arithmetic target also moved the crossing later. This comparison explains why two defensible definitions of a transition can disagree.
+
+The short window does not reach the full memory plateau. These local markers therefore stay separate from the 5.02 MiB full-suite result. Substituting the marker closest to 6 MiB would bias the validation.

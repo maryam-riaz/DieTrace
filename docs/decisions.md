@@ -79,5 +79,7 @@ One short entry per design decision: what we chose, what else we considered, why
 - **Considered:** Tightening the flatness threshold, averaging the curves first, or using the documented sizes to choose steps. The first two depend on the particular curves, and choosing by documented size would invalidate the comparison.
 - **Why:** A short intermediate step can shift every later cache label. The repeated sweeps let us check whether the step recurs. The 8 percent matching tolerance uses the same scale as the original flatness test. The saved curves helped develop this rule, so the replay is a regression check. A repeatable artifact can still pass it.
 
-## Open decisions (fill in, then move up into numbered entries)
-- [ ] Success criteria for "inferred matches ground truth" (see PLAN.md section 6; `analysis/report.py` applies the proposed ones)
+## D17 - Report validation criteria
+- **Chosen:** Keep the criteria from PLAN section 6 and the existing report code. Compare unrounded median capacities to the documented value divided and multiplied by 2^0.25 inclusive. Require exact line size and L1d ways. A TLB count agrees when the reference lies in the interval from the last passing sample inclusive to the next exclusive. Use the proposed 15 percent latency check only with a directly comparable independent reference. Otherwise report the observed spread and leave external latency validation unscored.
+- **Considered:** Rounding before comparison, substituting the supplementary huge-page crossing, or treating the fitted simulator as an independent latency reference.
+- **Why:** The original acceptance band predates the Mint follow-up. The narrower experiment uses different endpoints. Simulation reuses fitted costs. The 5.015 MiB Mint median therefore remains outside tolerance. These decisions finalize reporting after collection and do not constitute preregistration.

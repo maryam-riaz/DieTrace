@@ -1,0 +1,44 @@
+\topic{E8--E9 \quad MEMORY ACCESS PATTERNS}{Prefetching and replacement}\phantomsection\label{e8}
+\sub{E8 \quad How much delay does regularity hide?}
+We visit a 64 MiB buffer using one node per 64-byte line. A dependent random cycle provides the reference cost $C_r$. The ascending order visits every line, sweeping strides from 64 bytes to 8 KiB and filling in the remaining offsets. We also walk adjacent lines in descending order. The hidden fraction for a pattern costing $C_p$ is
+\[
+                     H=1-C_p/C_r.
+\]
+
+\fig[.93]{\mint/e8_prefetch.png}{T480 Mint. Regular accesses are cheaper than random accesses. The half-hidden threshold summarises how far the benefit extends across the sampled strides.}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+System & Ascending & Descending & Largest stride with $H\geq0.5$\\\midrule
+T480 Windows &95\%&94\%&512 B\\
+T480 Mint &94\%&93\%&512 B\\
+V15 Windows &94\%&93\%&512 B\\
+V15 Ubuntu &94\%&93\%&256 B\\\bottomrule
+\end{tabular}
+\end{center}
+The table gives medians. On Mint and V15 Windows the threshold varied between 256 and 512 bytes across runs. A one-step difference therefore deserves caution. The large consistent reduction for adjacent lines is the stronger result.
+
+The next demand address depends on the current load, but a hardware prefetcher can recognise the regular stream independently. Page locality and cache reuse patterns can also vary with ordering. The hidden fraction measures total speedup relative to the random reference. It is not a direct count of prefetch requests.
+
+\clearpage
+\sub{E9 \quad Which replacement model fits the data?}\phantomsection\label{e9}
+We target one eight-way L1 set with lines 4096 bytes apart. A sequence first fills the set, revisits selected lines and introduces new ones. Other sequences mix a small frequently accessed subset with a larger pool. Across the 49 sequences, a policy that remembers the complete recency order can differ from one that stores only a direction at each node of a binary tree.
+
+For each candidate policy $p$, the simulator replays sequence $j$ and estimates its steady-state miss fraction $m_{pj}$. We discard the first fifth of the simulated repetitions and average the random policy over eight seeds. We fit two costs, hit $h$ and miss $u$, by least squares:
+\[
+              \widehat C_{pj}=h+(u-h)m_{pj}.
+\]
+The score is the root mean square residual over all 49 measured costs. Lower values indicate a closer fit. This avoids timing an isolated eviction probe whose overhead could exceed the L1-to-L2 difference.
+
+\fig[.87]{\mint/e9_replacement.png}{T480 Mint, final TSC run. Sequence-level predictions distinguish the three models even after fitting their hit and miss costs separately.}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+Final TSC run & True LRU & Tree pseudo-LRU & Random\\\midrule
+T480 Windows&0.96&0.23&1.98\\
+T480 Mint&0.97&0.23&1.94\\
+V15 Windows&0.96&0.23&1.99\\
+V15 Ubuntu&0.96&0.42&1.92\\\bottomrule
+\end{tabular}
+\end{center}
+The errors are in cycles per access. Tree pseudo-LRU won all twelve TSC fits. This ranking covers the tested sequences and three candidate models. Other policies could give similar predictions.

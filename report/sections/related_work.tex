@@ -1,0 +1,13 @@
+\topic{PRIOR WORK}{Measurement and reverse engineering}
+Saavedra and Smith studied how cache and TLB performance influence program runtimes \cite{saavedra}. Manegold and Boncz's calibration tool treats the memory hierarchy as a set of parameters that can be recovered by varying a microbenchmark's access stream \cite{cal}. We use a related experimental design. A working-set sweep changes reuse distance, a stride sweep changes set pressure, and a page sweep changes translation demand.
+
+\sub{Learning a policy from its consequences}
+Abel and Reineke investigated replacement policies on Intel processors \cite{abel}. A useful lesson for our experiment is that a candidate policy needs an access sequence on which it makes a distinct prediction. For example, a cyclic stream much smaller than the cache fits under every policy we consider. It says little about which line would be evicted. E9 therefore includes sequences that revisit selected lines before bringing new lines into a full set. We fit an aggregate timing model instead of trying to identify individual victims with a single timed load.
+
+\sub{Timing small pieces of code}
+The nanoBench work addresses the overhead of running small x86 microbenchmarks \cite{nano}. CPU Detective uses a narrower interface. The benchmark repeats the operation inside one timed region and divides by the number of operations. The same source can run on both operating systems without kernel extensions. This choice limits direct access to hardware events. We obtained an independent branch-counter trace on one Linux installation.
+
+\sub{Why repeated measurements can still mislead}
+Mytkowicz and colleagues show how incidental experimental conditions can bias performance comparisons \cite{noise}. In our setting the process can receive different physical pages on successive allocations. Repeating an operation seven times on a single buffer can yield a precise answer for that buffer while missing the variation between allocations.
+
+Virtualization adds another source of variation. Nested translation can require additional memory references on a page walk \cite{nested}. Both Windows installations used virtualization-based security (VBS). We could compare the installed systems, but the data do not isolate the cost of VBS. This distinction matters when interpreting E5.

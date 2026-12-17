@@ -1,0 +1,6 @@
+\topic{CROSS-PLATFORM RESULTS}{What changes with the operating system?}
+\fig[.93]{platforms.png}{Same laptop within each column. Each line is the median at a sampled point. Shading spans all archived TSC runs, including the disturbed T480 Windows sweep and a high V15 Windows translation cost.}
+
+The two systems on each laptop agree closely at small working sets. The largest measured working set took 86.32 ns on T480 Windows and 79.67 ns on Mint. On the V15 the corresponding values were 76.10 and 73.26 ns. Using only the original three full-suite passes changes the Windows medians to 86.77 and 75.95 ns. The direction of both differences survives that restriction.
+
+At 16,384 pages the median extra costs in E5 were 44.49 versus 32.92 cycles on the T480 and 44.32 versus 30.39 on the V15, Windows first. In contrast, the estimated branch penalty was higher on Linux by about 6.5 and 6.1 cycles. The operating environment affected the tests differently. Neither a general speed ranking nor an attribution to one OS mechanism follows from these data.
