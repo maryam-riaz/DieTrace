@@ -1,0 +1,25 @@
+\topic{REPRODUCIBILITY}{Rebuilding the evidence}
+The four configurations are stored under \texttt{results/} in \texttt{t480-windows}, \texttt{t480-mint}, \texttt{v15-windows} and \texttt{v15-ubuntu}. Each contains timestamped CSVs, a hardware record and a generated report. The machine files record settings and the source of each documented value. The research log records interruptions and supplementary checks.
+
+\sub{Reproduce from saved data}
+Use Python 3 with pandas, Matplotlib and pytest. From the repository root on Linux, the following commands run the tests and regenerate the analyses. They do not repeat the hardware measurements.
+\begin{small}
+\begin{verbatim}
+make test
+for system in t480-windows t480-mint v15-windows v15-ubuntu
+do
+    python3 analysis/report.py "results/$system"
+done
+python3 analysis/compare_platforms.py
+python3 results/t480-mint/e2-layout/plot.py
+python3 results/t480-mint/e2-l3/analyze.py
+python3 report/penalties.py
+make -C report
+\end{verbatim}
+\end{small}
+The full-suite plots for the individual experiments use the last TSC run in each folder, except E2, which overlays all selected sweeps. The comparative plot takes pointwise medians. Summary tables take medians after per-run inference. These operations need not yield identical boundaries.
+
+\sub{Collect a new dataset}
+Follow \texttt{docs/setup.md} and the measurement rules in \texttt{PLAN.md}. Use a fresh results name, check logical core numbering, power and turbo, close competing work, and record the actual configuration. Use the shell runner on Linux or the PowerShell runner with MSYS2 UCRT64 on Windows. Run three TSC passes and one wall-clock pass. Inspect the metadata for successful pinning and retain anomalous runs.
+
+The page experiments require Linux-specific mapping checks. Their code and data are in the Mint subdirectories \texttt{e2-layout} and \texttt{e2-l3}. The separate V15 Ubuntu counter capture is under \texttt{perf}. These subdirectories are excluded from the automatic suite summaries. No elevated privileges are needed to analyse the saved data.

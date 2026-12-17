@@ -1,0 +1,27 @@
+\topic{OBJECTIVE 3}{Validation against hardware and simulation}
+\label{sec:validation}
+\sub{Hardware agreement}
+The working-set grid has four points per doubling. We count a capacity estimate $\hat C$ as matching $C$ when $C/2^{1/4}\leq\hat C\leq C\,2^{1/4}$. We apply the rule to unrounded medians. For geometry we require exact line size and L1 ways. For TLB counts the reference must lie between the last passing sample inclusive and the next sample exclusive.
+
+\begin{center}\small
+\begin{tabular}{@{}lcl@{}}\toprule
+Check & Matches & Interpretation\\\midrule
+L1d and L2 sizes & 8/8 & Both processors, both systems\\
+L3 size & 3/4 & Mint falls below the lower bound\\
+Line size and L1d ways & 8/8 & 64 bytes and eight ways\\
+L1 data TLB and STLB & 8/8 & Both references bracketed\\\bottomrule
+\end{tabular}
+\end{center}
+The Mint L3 median is 5135.82 KiB. The lower limit for 6144 KiB is 5166.47 KiB. The miss is 30.65 KiB beyond the boundary, while the estimate itself is 16.4 percent below the nominal capacity. We keep this failure visible. The supplied specifications give no directly comparable dependent-load latency reference. The proposed 15 percent latency test is therefore unscored.
+
+\sub{A consistency check using the simulator}
+The simulator rounds each inferred size to a multiple of line size times ways. It uses the inferred line width and L1 ways, documented L2 and L3 ways, measured plateau costs, and the largest measured memory cost. After a warm-up traversal it replays a random cycle with true LRU at every level. Figure~1 shows the predicted and observed load costs.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+T480 Mint, cycles per load & 1 MiB & 4 MiB & 8 MiB & 16 MiB\\\midrule
+Measured median &42.45&76.24&209.02&247.38\\
+Simulated &42.49&42.49&285.35&285.35\\\bottomrule
+\end{tabular}
+\end{center}
+At 4 MiB the model underestimates cost by 33.75 cycles. At 8 MiB it overestimates by 76.33 cycles. The simulated L1 step is sharp. The observed shared-cache transition starts earlier and ends later. Uniform modulo indexing, fixed hit costs and the absence of translation and prefetching make the model too simple to reproduce that ramp. The E2 overlay also uses a different replacement assumption from E9's best L1 fit. Because it reuses fitted inputs, the overlay checks consistency. We did not measure a full hardware cache-miss trace against which to score predicted misses directly.

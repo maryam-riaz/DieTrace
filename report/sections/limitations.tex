@@ -1,0 +1,14 @@
+\topic{INTERPRETATION}{Limitations and threats to validity}
+\sub{Shared resources and repeated runs}
+Core pinning prevents migration but leaves other threads free to compete for shared resources. One T480 Windows run at 03:27 rose to about 99 cycles at 2 MiB, compared with about 45 in nearby runs. Even after plateau filtering it yields an unusually small L3 estimate of 2.4 MiB. We kept it, recorded the repeat and used medians. With three or four passes a median reduces sensitivity to one outlier but gives limited information about the distribution of future runs.
+
+\sub{Clock and timer dependence}
+The local frequency probe runs after the measured code. Its dependent additions can experience different conditions from a long series of memory stalls. In the paired L3 experiment local estimates varied from 3.15 to 3.58 GHz. Repeating the geometric calculation directly on minimum nanoseconds gave 5.15 and 6.16 MiB, close to the cycle estimates. Using median nanoseconds instead gave 4.89 and 5.77 MiB. Huge pages moved the crossing later under both timing statistics, although the size of the shift varied.
+
+\sub{Which effects can we identify?}
+The private-cache measurements are per core. The shared-cache experiment observes the capacity available to a particular chain. The translation test changes locality as well as page count. A huge page changes physical continuity and translation pressure together. The original page mappings and per-level miss counts are unavailable. These facts prevent a unique attribution of the L3 gap.
+
+Likewise, the Linux and Windows installations differ in kernel, compiler, power management and virtualization. No intervention toggled a single one of these factors while holding the others fixed. The branch results establish a repeatable association on two laptops. They cannot distinguish predictor state changes from differences in the generated programs or scheduling.
+
+\sub{Scope of the inference}
+Both processors are Intel x86-64 parts with homogeneous cores. The plateau rule was developed with these measurements, and a stable artifact can pass a cross-run vote. E9 compares only three policies on one L1 set. Extending the findings to hybrid designs, other vendors or different cache hierarchies requires fresh validation.
