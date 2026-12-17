@@ -45,7 +45,7 @@ Data: associativity_20261205_1943.csv
 
 ![E2: cache sizes and latencies, with the simulator validation](e2_cache_latency.png)
 
-Data: cache_latency_20261123_0127.csv, cache_latency_20261205_1931.csv, cache_latency_20261205_1935.csv, cache_latency_20261205_1940.csv. Simulator parameters: L1 35 KB, 8-way, 4.0 cycles; L2 272 KB, 4-way, 12.0 cycles; L3 3.9 MB, 16-way, 39.8 cycles; memory 299 cycles; line 64 B; true LRU
+Data: cache_latency_20261123_0127.csv, cache_latency_20261205_1931.csv, cache_latency_20261205_1935.csv, cache_latency_20261205_1940.csv. A cache plateau must overlap in working-set size and agree within 8% in cycles with a strict majority of the other runs (D16). Simulator parameters: L1 35 KB, 8-way, 4.0 cycles; L2 272 KB, 4-way, 12.0 cycles; L3 3.9 MB, 16-way, 39.8 cycles; memory 299 cycles; line 64 B; true LRU
 
 ## E5: TLB
 

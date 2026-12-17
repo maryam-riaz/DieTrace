@@ -1,0 +1,4 @@
+pool 0 before: AnonHugePages 0 KiB
+pool 1 before: AnonHugePages 2048 KiB
+pool 0 after: AnonHugePages 0 KiB
+pool 1 after: AnonHugePages 2048 KiB
