@@ -16,6 +16,10 @@ python3 analysis/report.py results/mylaptop-ubuntu   # plots + inferred vs docum
 
 Requirements: GCC or Clang, GNU make, Python 3 with `pandas`, `matplotlib` (and `pytest` for tests). On Windows use MSYS2/MinGW and `scripts\run_experiments.ps1`. Step-by-step setup for Ubuntu and Windows: [`docs/setup.md`](docs/setup.md).
 
+## Compare the four measured configurations
+
+Run `python3 analysis/compare_platforms.py` from the repository root to regenerate the [Windows/Linux comparison](results/platforms.png) and [median estimates and sweep counts](results/platforms.csv). The comparison uses the same rdtscp files as the per-machine reports. See the [research notes](docs/research-notes.md) for the controls and limitations.
+
 ## Layout
 
 | Path | Purpose |

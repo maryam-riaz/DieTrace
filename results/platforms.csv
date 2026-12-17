@@ -1,0 +1,5 @@
+platform,e2_runs,l3_mib,dram_ns,e5_runs,page_walk_cycles,e6_runs,learned_period,penalty_cycles
+t480-windows,4,5.249,86.32,3,44.49,3,609,19.72
+t480-mint,3,5.015,79.67,3,32.92,3,64,26.2
+v15-windows,7,4.214,76.1,3,44.32,3,512,19.93
+v15-ubuntu,4,3.867,73.26,3,30.39,3,64,26.01
