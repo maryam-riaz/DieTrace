@@ -1,0 +1,6 @@
+# Only the compiled report is tracked. The LaTeX sources and build scripts stay local
+# (they are in git history up to commit ff5d63a).
+*
+!.gitignore
+!README.md
+!CPU_Detective_Report.pdf
