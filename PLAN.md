@@ -121,11 +121,11 @@ Branch names, commit messages, what to commit and the privacy rules are in [`CON
 
 - [x] Submitted proposal archived in `docs/proposal/`
 - [x] Clean Linux build and test suite verified
-- [ ] Final Windows clean-build check using [the Windows setup instructions](docs/setup.md)
+- [x] Final Windows clean-build check using [the Windows setup instructions](docs/setup.md) (2026-12-18, [research notes](docs/research-notes.md))
 - [x] Four CPU/OS results folders with ground truth and linked machine records
 - [x] Auto-generated reports with plots and inferred vs documented tables
 - [x] Simulator validation figures and [cross-platform comparison](results/platforms.png)
 - [x] LaTeX report and compiled PDF, including limitations and reproduction instructions
 - [ ] Both teammates review the report
-- [ ] [Demo steps](docs/demo.md) (drafted, not yet rehearsed) and per-person viva notes
+- [ ] [Demo steps](docs/demo.md) (commands checked; presentation not yet rehearsed) and per-person viva notes
 - [ ] Submission tag after final review
