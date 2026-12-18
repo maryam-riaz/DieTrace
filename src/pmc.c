@@ -1,7 +1,16 @@
-/* Throwaway helper (not part of the repo): like `perf stat -I <ms> -e cycles,branches,branch-misses`.
- * Usage: pmc <interval_ms> <program> [args...]
- * Prints one line per interval: time_s, cycles, branches, branch_misses (user mode only, child process). */
-#define _GNU_SOURCE
+/*
+ * pmc.c - Linux-only helper for the E7 hardware-counter cross-check (not an experiment).
+ *
+ * Works like `perf stat -I <ms> -e cycles,branches,branch-misses` for distributions that do not
+ * package `perf` for their kernel: it opens the three counters with perf_event_open (user mode only,
+ * the child process only), then starts the program.
+ *
+ * Usage
+ *   build/pmc <interval_ms> <program> [args...]
+ * Needs kernel.perf_event_paranoid <= 2. How it was used: results/v15-ubuntu/perf/README.md.
+ * Output (stdout): time_s, cycles, branches, branch_misses, one line of deltas per interval.
+ */
+#include <inttypes.h>
 #include <linux/perf_event.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
@@ -57,8 +66,8 @@ int main(int argc, char **argv) {
         uint64_t v[3];
         for (int i = 0; i < 3; i++) if (read(fd[i], &v[i], sizeof v[i]) != sizeof v[i]) v[i] = prev[i];
         clock_gettime(CLOCK_MONOTONIC, &t);
-        printf("%.3f,%lu,%lu,%lu\n", (t.tv_sec - t0.tv_sec) + (t.tv_nsec - t0.tv_nsec) / 1e9,
-               (unsigned long)(v[0] - prev[0]), (unsigned long)(v[1] - prev[1]), (unsigned long)(v[2] - prev[2]));
+        printf("%.3f,%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n", (t.tv_sec - t0.tv_sec) + (t.tv_nsec - t0.tv_nsec) / 1e9,
+               v[0] - prev[0], v[1] - prev[1], v[2] - prev[2]);
         memcpy(prev, v, sizeof prev);
     }
     return WIFEXITED(status) ? WEXITSTATUS(status) : 1;

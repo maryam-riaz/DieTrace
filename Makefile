@@ -7,6 +7,10 @@ LDLIBS ?= -lm
 
 BENCHES := build/bench_cache_latency build/bench_line_size build/bench_branch_history build/bench_associativity build/bench_tlb build/bench_prefetch build/bench_replacement
 TOOLS   := build/cpu_info
+# pmc (E7 counter helper) uses perf_event_open, so it is built only by a Linux compiler
+ifneq ($(findstring linux,$(shell $(CC) -dumpmachine)),)
+TOOLS   += build/pmc
+endif
 
 .PHONY: all clean test
 all: $(BENCHES) $(TOOLS)
