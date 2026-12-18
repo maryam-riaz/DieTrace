@@ -1,18 +1,18 @@
 # Demo steps
 
-A 10 to 12 minute live demo for the viva: three short live runs on the T480 under Windows, then the committed results. Leads follow [PLAN.md §8](../PLAN.md#8-team-split-suggested-starting-point-swap-freely). Live output goes to `data/raw/demo/`, which git ignores, so a demo never touches `results/`.
+A 10 to 12 minute live demo for the viva: three short live runs on the T480 under Windows, then the committed results. Leads follow [PLAN.md §7](../PLAN.md#7-team-split). Live output goes to `data/raw/demo/`, which git ignores, so a demo never touches `results/`.
 
 The commands are for PowerShell on Windows, from the repo root. On Linux, use `build/<bench>` and `python3` instead.
 
 ## Before the viva
 
-1. **The day before.** Do a clean clone and build on the demo laptop, following [docs/setup.md §B](setup.md#b-windows-msys2--powershell). This is also the pending Windows clean-build check in PLAN.md §11.
+1. **The day before.** Do a clean clone and build on the demo laptop, following [docs/setup.md §B](setup.md#b-windows-msys2--powershell).
 2. **Build every benchmark:**
    ```powershell
    Get-ChildItem src\bench_*.c | ForEach-Object { powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Source $_.FullName -Out "build\$($_.BaseName).exe" }
    New-Item -ItemType Directory -Force data\raw\demo | Out-Null
    ```
-3. **Rehearse the live part once and time it.** Our full-suite timestamps suggest each live run takes under a minute, but that has not been measured at the reduced E2 settings below. Drop step 5 if the rehearsal runs long.
+3. **Rehearse the talk once.** The live runs took 17 s (E6), 14 s (E4), 4 s (E9) and 65 s (E2) on the T480 on 2026-12-18. Drop step 5 if the rehearsal runs long.
 4. **30 minutes before.** Plug in, set Best performance, close the browser and chat apps ([PLAN.md §5](../PLAN.md#5-measurement-rules-follow-on-every-run)). Pin to CPU 2, the same core as the committed T480 runs.
 5. **Open these in tabs:** the [report PDF](../report/CPU_Detective_Report.pdf), the [T480 Windows report](../results/t480-windows/report/report.md), the [platform comparison](../results/platforms.png), and `src/bench_branch_history.c` and `src/bench_cache_latency.c` in an editor.
 

@@ -1,6 +1,6 @@
 # Decision log
 
-One short entry per design decision: what we chose, what else we considered, why. This feeds the "methodology justification" section of the report.
+One entry per design decision: what we chose, what else we considered, and why. The report's methodology draws on these entries.
 
 ## D1 - Project is software only: microbenchmarks + analysis + simulator
 - **Chosen:** C microbenchmarks measure real CPUs; Python infers parameters; a small cache simulator checks the inferred numbers.
@@ -10,7 +10,7 @@ One short entry per design decision: what we chose, what else we considered, why
 ## D2 - Pointer chasing with a random single cycle for latency tests
 - **Chosen:** dependent loads through a randomly linked cycle of nodes.
 - **Considered:** sequential array sums (bandwidth, prefetcher hides latency); random indices without dependence (out-of-order overlaps the misses).
-- **Why:** dependence serialises loads (measures latency, not throughput); random order defeats the prefetcher.
+- **Why:** dependent loads run one at a time, so the test measures latency rather than throughput, and random order defeats the prefetcher.
 
 ## D3 - Report min and median over repeats
 - **Chosen:** several repeats per point; plot min (least interference) and median (typical).
@@ -18,7 +18,7 @@ One short entry per design decision: what we chose, what else we considered, why
 
 ## D4 - Timing with rdtscp + lfence (as in the proposal), wall clock as cross-check
 - **Chosen:** `tsc_begin()` / `tsc_end()` in `timer.h`; ticks converted with a calibrated TSC rate; `--timer wall` available.
-- **Why:** the proposal specifies it; lfence/rdtscp keep the timed region from blending with surrounding instructions. Cycles come from the separate core-clock estimate (E1).
+- **Why:** the proposal specifies it, and `lfence` with `rdtscp` stops the CPU from reordering the timed code past the timestamps. Cycles come from the separate core-clock estimate (E1).
 
 ## D5 - Scope follows the proposal; simulator validation and associativity pulled forward
 - **Chosen:** proposal's core tier first; then associativity, simulator validation, TLB, replacement policy, prefetcher.
@@ -66,20 +66,20 @@ One short entry per design decision: what we chose, what else we considered, why
 
 ## D14 - E8 measures the hidden share of the memory latency, one load per line
 - **Chosen:** a dependent chain over 64 MB with one node per 64 B line, in ascending orders with strides of 64 B to 8 KB, descending, and random. Hidden share = 1 - cost / random cost; the reach is the largest stride with at least half hidden.
-- **Considered:** timing independent loads (bandwidth) per pattern, as in the PLAN.md row.
+- **Considered:** timing independent loads (bandwidth) per pattern, the original plan.
 - **Why:** with dependent loads the core cannot overlap misses itself, so any speed-up over random order comes from the prefetchers alone. One load per line keeps E8 separate from E3, where several loads share a line.
 
 ## D15 - E9 picks the policy whose simulated miss rates fit the measured costs best
 - **Chosen:** dependent loads replay 49 fixed sequences in one L1 set (lines 4 KB apart): cyclic, hot lines plus a cold pool, and fill-then-re-touch sequences. Each sequence is simulated under true LRU, tree pseudo-LRU and random (`sim/cache_sim.py`), and a line cost = hit + (miss - hit) x predicted miss rate is fitted per policy; the smallest RMS error wins.
-- **Considered:** timing single loads to see which line was evicted (PLAN.md row): hit and miss differ by only about 8 cycles, less than the timer overhead.
+- **Considered:** timing single loads to see which line was evicted (the original plan). Hit and miss differ by only about 8 cycles, less than the timer overhead.
 - **Why:** averaging millions of loads per sequence makes the cost precise, and the fit also returns the hit and miss costs, which must agree with the L1 and L2 latencies from E2 (a built-in check). The re-touch sequences were chosen in the simulator because LRU and tree-PLRU predict clearly different miss rates for them (for example 80 vs 50 percent). Limited to L1: L2 and L3 sets depend on physical addresses.
 
 ## D16 - E2 checks plateau agreement across repeated sweeps
-- **Chosen:** For three or more sweeps in a report, compare each candidate cache plateau with the other runs in the same folder. A peer votes once if a cache plateau overlaps in working-set bytes and its median cycle cost differs by a factor of at most 1.08. Keep a strict majority, then recompute the geometric-mean crossings on each original curve. The final memory plateau stays separate. Report skipped plateaus and keep every point in the plot. A tied vote, inconsistent level counts, or removal of a plateau from every run prevents pooling cache estimates and simulating them. At least one sweep must retain all its levels because a genuine level with variable latency can lose every vote. Single-file inference is unchanged.
-- **Considered:** Tightening the flatness threshold, averaging the curves first, or using the documented sizes to choose steps. The first two depend on the particular curves, and choosing by documented size would invalidate the comparison.
-- **Why:** A short intermediate step can shift every later cache label. The repeated sweeps let us check whether the step recurs. The 8 percent matching tolerance uses the same scale as the original flatness test. The saved curves helped develop this rule, so the replay is a regression check. A repeatable artifact can still pass it.
+- **Chosen:** for three or more sweeps in a report, compare each candidate cache plateau with the other runs in the same folder. A peer votes once if a cache plateau overlaps in working-set bytes and its median cycle cost differs by a factor of at most 1.08. Keep a strict majority, then recompute the geometric-mean crossings on each original curve. The final memory plateau stays separate. Report skipped plateaus and keep every point in the plot. A tied vote, inconsistent level counts, or removal of a plateau from every run prevents pooling cache estimates and simulating them. At least one sweep must retain all its levels because a genuine level with variable latency can lose every vote. Single-file inference is unchanged.
+- **Considered:** tightening the flatness threshold, averaging the curves first, or using the documented sizes to choose steps. The first two depend on the particular curves, and choosing by documented size would invalidate the comparison.
+- **Why:** a short intermediate step can shift every later cache label. The repeated sweeps let us check whether the step recurs. The 8 percent matching tolerance uses the same scale as the original flatness test. The saved curves helped develop this rule, so the replay is a regression check. A repeatable artifact can still pass it.
 
 ## D17 - Report validation criteria
-- **Chosen:** Keep the criteria from PLAN section 6 and the existing report code. Compare unrounded median capacities to the documented value divided and multiplied by 2^0.25 inclusive. Require exact line size and L1d ways. A TLB count agrees when the reference lies in the interval from the last passing sample inclusive to the next exclusive. Use the proposed 15 percent latency check only with a directly comparable independent reference. Otherwise report the observed spread and leave external latency validation unscored.
-- **Considered:** Rounding before comparison, substituting the supplementary huge-page crossing, or treating the fitted simulator as an independent latency reference.
-- **Why:** The original acceptance band predates the Mint follow-up. The narrower experiment uses different endpoints. Simulation reuses fitted costs. The 5.015 MiB Mint median therefore remains outside tolerance. These decisions finalize reporting after collection and do not constitute preregistration.
+- **Chosen:** keep the criteria from PLAN.md §6 and the existing report code. Compare unrounded median capacities to the documented value divided and multiplied by 2^0.25 inclusive. Require exact line size and L1d ways. A TLB count agrees when the reference lies in the interval from the last passing sample inclusive to the next exclusive. Use the proposed 15 percent latency check only with a directly comparable independent reference. Otherwise report the observed spread and leave external latency validation unscored.
+- **Considered:** rounding before comparison, substituting the supplementary huge-page crossing, or treating the fitted simulator as an independent latency reference.
+- **Why:** the original acceptance band predates the Mint follow-up. The narrower experiment uses different endpoints. Simulation reuses fitted costs. The 5.015 MiB Mint median therefore remains outside tolerance. We fixed these rules after collecting the data, so they are not a preregistration.

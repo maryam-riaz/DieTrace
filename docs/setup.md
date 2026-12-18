@@ -28,7 +28,7 @@ sudo apt install -y build-essential git python3 python3-pandas python3-matplotli
 | `python3`, `python3-pandas`, `python3-matplotlib` | analysis and plots |
 | `python3-pytest` | unit tests (`make test`) |
 
-For the branch experiments (mispredict-count cross-check): `sudo apt install linux-tools-common linux-tools-generic` for `perf`.
+For the E7 counter cross-check, install `perf` with `sudo apt install linux-tools-common linux-tools-generic`. If your kernel has no `perf` package, `make` also builds `build/pmc`, which reads the same counters ([how we used it](../results/v15-ubuntu/perf/README.md)).
 
 **Get the code and check the setup**
 ```bash
@@ -90,6 +90,7 @@ The script runs every experiment; to run some only, name them after the CPU numb
 - `gcc: command not found` on Windows: PATH not set, or the PowerShell window was opened before you changed it.
 - gcc on Windows exits with code 1 and prints nothing: `cc1.exe` loaded a wrong DLL (for example `libzstd.dll` from Git's `mingw64\bin`). Move `C:\msys64\ucrt64\bin` above that folder in PATH.
 - "running scripts is disabled": use the `powershell -ExecutionPolicy Bypass -File ...` form shown above.
+- The setup check says `pandas` is missing although you installed it: `python` starts a different Python from the one you installed into. Run `python -m pip install pandas matplotlib pytest` so the packages go to the Python that `python` starts.
 - `warning: could not pin to CPU n`: that CPU number does not exist. Use `nproc` (Ubuntu) to see the count.
 - Curves that look wildly different between runs: laptop on battery, thermal throttling, or background apps. Rerun after closing everything.
 - Windows and Ubuntu cannot both have the repo open at once on the same files; keep two clones (one per OS) and sync through GitHub.
