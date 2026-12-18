@@ -1,6 +1,6 @@
 # Demo steps
 
-A 10 to 12 minute live demo for the viva: three short live runs on the T480 under Windows, then the committed results. Leads follow [PLAN.md §8](../PLAN.md#8-team-split-suggested-starting-point-swap-freely). Live output goes to `data/raw/demo/`, which git ignores, so a demo never touches `results/`.
+A 10 to 12 minute live demo for the viva: three short live runs on the T480 under Windows, then the committed results. Leads follow [PLAN.md §7](../PLAN.md#7-team-split). Live output goes to `data/raw/demo/`, which git ignores, so a demo never touches `results/`.
 
 The commands are for PowerShell on Windows, from the repo root. On Linux, use `build/<bench>` and `python3` instead.
 
