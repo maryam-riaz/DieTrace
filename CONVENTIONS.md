@@ -22,6 +22,7 @@ How we write code, docs and commits in this repo. This file is the only place th
 | Hardware, OS setup and ground truth of a machine | `machines/<machine>.md` (template: [`machines/TEMPLATE.md`](machines/TEMPLATE.md)) |
 | Compiler flags | [`Makefile`](Makefile) (`scripts/build.ps1` reads them from there) |
 | Reading list | [`docs/references.md`](docs/references.md) |
+| Viva demo steps | [`docs/demo.md`](docs/demo.md) |
 | Coding, docs and git conventions | this file |
 | Instructions for Claude Code | [`CLAUDE.md`](CLAUDE.md) |
 

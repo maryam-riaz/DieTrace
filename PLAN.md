@@ -127,5 +127,5 @@ Branch names, commit messages, what to commit and the privacy rules are in [`CON
 - [x] Simulator validation figures and [cross-platform comparison](results/platforms.png)
 - [x] LaTeX report and compiled PDF, including limitations and reproduction instructions
 - [ ] Both teammates review the report
-- [ ] Demo steps and per-person viva notes
+- [ ] [Demo steps](docs/demo.md) (drafted, not yet rehearsed) and per-person viva notes
 - [ ] Submission tag after final review

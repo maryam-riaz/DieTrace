@@ -34,7 +34,7 @@ Run `python3 analysis/compare_platforms.py` from the repository root to regenera
 | `scripts/` | Run scripts (`.sh` + `.ps1` pairs) that save results and ground truth; `build.ps1` builds on Windows |
 | `results/<machine>-<os>/` | Measured CSVs, ground truth, plots, one folder per machine and OS |
 | `machines/` | One file per test machine (copy `TEMPLATE.md`) |
-| `docs/` | Research notes, decision log, reading list, submitted proposal |
+| `docs/` | Research notes, decision log, reading list, demo steps, submitted proposal |
 | `report/` | Final LaTeX report |
 | `CONVENTIONS.md` | Coding, docs and git conventions, and which file owns which fact |
 | `CLAUDE.md` | Instructions for Claude Code |
