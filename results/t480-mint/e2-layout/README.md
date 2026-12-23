@@ -24,7 +24,7 @@ Under a simple set-index model, the 1024 L2 sets split into 16 groups of 64 sets
 
 ## Reproduction on this Linux machine
 
-From the repository root, follow the measurement rules in [PLAN.md](../../../PLAN.md#5-measurement-rules-follow-on-every-run). These diagnostics require CPU 1 and transparent huge pages available on request. Neither program changes system-wide settings.
+From the repository root, follow the measurement rules in [the setup guide](../../../docs/setup.md#measurement-protocol). These diagnostics require CPU 1 and transparent huge pages available on request. Neither program changes system-wide settings.
 
 ```bash
 d=results/t480-mint/e2-layout

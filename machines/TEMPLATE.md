@@ -1,11 +1,11 @@
 # Machine: <short-name, e.g. v15>
 
-Copy this file to `machines/<short-name>.md` and fill it in BEFORE the first measurement run.
+Copy this file to `machines/<short-name>.md`. Record the settings before measuring and complete the hardware table after the first run.
 Do not put serial numbers, usernames or hostnames in this repo.
 
 | Field | Value |
 |---|---|
-| Owner | Maryam / Ahsan |
+| Owner | |
 | Model (laptop) | |
 | CPU model string | |
 | Architecture / generation | |
@@ -29,4 +29,4 @@ Do not put serial numbers, usernames or hostnames in this repo.
 | L1 dTLB (4 KB pages) | entries | - | | |
 | STLB (4 KB / 2 MB pages) | entries | - | | |
 
-How to get it: run `scripts/run_experiments.sh` or `scripts\run_experiments.ps1` once. `ground_truth.txt` then holds the CPU's own description from `build/cpu_info` (CPUID leaf 4 for the caches, leaf 2 or 0x18 for the TLBs); copy the numbers here and name the leaf as the source. `analysis/report.py` reads this table, so keep the row names and the "64 B", "32 KB", "64 entries" style.
+The runner saves the output of `build/cpu_info` in `ground_truth.txt`. Use CPUID leaf 4 for caches and leaf 2 or 0x18 for TLBs. Record the source for each row. The report generator reads the row names and units directly, so use values such as `32 KB`, `64 B` and `64 entries`.

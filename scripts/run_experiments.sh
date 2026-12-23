@@ -3,9 +3,9 @@
 # Usage: scripts/run_experiments.sh <machine-os> [cpu-to-pin] [bench ...] [--option value ...]
 #   bench: a name from BENCHES in the Makefile without "bench_" (e.g. cache_latency, line_size); none = all of them.
 #   Options go to every benchmark named, so give a benchmark-specific option (e.g. --max-kb) with one bench only.
-#   e.g. scripts/run_experiments.sh v15-ubuntu 1
-#        scripts/run_experiments.sh v15-ubuntu 1 line_size --timer wall
-#        scripts/run_experiments.sh v15-ubuntu 1 cache_latency --max-kb 131072 --reps 11
+#   e.g. scripts/run_experiments.sh mycpu-linux 1
+#        scripts/run_experiments.sh mycpu-linux 1 line_size --timer wall
+#        scripts/run_experiments.sh mycpu-linux 1 cache_latency --max-kb 131072 --reps 11
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -41,7 +41,7 @@ make -s all
   echo "no_turbo: $(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || echo n/a)  governor: $(cat /sys/devices/system/cpu/cpu"$PIN"/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
 } > "$OUT/ground_truth.txt" 2>&1 || true
 
-# Follow the measurement rules in PLAN.md section 5 before and during the run.
+# Follow the measurement protocol in docs/setup.md.
 for b in "${BENCH[@]}"; do
   [ -x "build/bench_$b" ] || { echo "unknown bench: $b" >&2; exit 2; }
   echo "running $b ..."

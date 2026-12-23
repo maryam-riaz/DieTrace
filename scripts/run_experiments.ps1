@@ -7,16 +7,16 @@
   Options (--name value) go to every benchmark named, so give a benchmark-specific option (e.g. --max-kb) with one bench only.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name v15-windows -Cpu 2
-  powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name v15-windows -Cpu 2 line_size --timer wall
-  powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name v15-windows -Cpu 2 cache_latency --max-kb 131072 --reps 11
+  powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name mycpu-windows -Cpu 2
+  powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name mycpu-windows -Cpu 2 line_size --timer wall
+  powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name mycpu-windows -Cpu 2 cache_latency --max-kb 131072 --reps 11
 
 .NOTES
-  Needs gcc on PATH (MSYS2 UCRT64: add C:\msys64\ucrt64\bin to PATH). See docs/setup.md.
-  Follow the measurement rules in PLAN.md section 5 before and during the run.
+  Needs gcc on PATH (MSYS2 UCRT64: add C:\msys64\ucrt64\bin to PATH).
+  Follow the measurement protocol in docs/setup.md.
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$Name,   # results folder name, e.g. v15-windows
+    [Parameter(Mandatory = $true)][string]$Name,   # results folder name, e.g. mycpu-windows
     [int]$Cpu = 0,                                 # logical CPU to pin to
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest = @()   # bench names, then --option value pairs
 )

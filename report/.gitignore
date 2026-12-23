@@ -1,6 +1,4 @@
-# Only the compiled report is tracked. The LaTeX sources and build scripts stay local
-# (they are in git history up to commit ff5d63a).
+# Keep the editable report and LaTeX build files local.
 *
 !.gitignore
-!README.md
 !CPU_Detective_Report.pdf

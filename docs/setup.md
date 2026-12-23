@@ -1,96 +1,78 @@
-# Setup guide (Ubuntu and Windows)
+# Setup and reproduction
 
-Run the same code natively on each laptop, and on both OSes where the laptop dual boots (decision D7). Results go in one folder per machine and OS, `results/<machine>-<os>/`: for example `results/v15-ubuntu/`, `results/v15-windows/`, `results/t480-mint/`. One `machines/<machine>.md` covers the hardware. The examples below use the Lenovo V15 (`v15`); replace it with your machine's name.
+Run the commands from the repository root. You can analyse the archived CSVs on any machine with Python 3, pandas and Matplotlib. New measurements require an Intel x86-64 processor with `rdtscp` and a native Windows or Linux installation.
 
-Repo: https://github.com/maryam-riaz/CPU_Detective.git (cloning it creates a folder named `CPU_Detective`).
+## Rebuild from saved data
 
-**Run every command below from the repo root**, the folder that contains `Makefile`, `PLAN.md` and `scripts/`. The scripts find the repo root by themselves, but staying in the root keeps paths like `results/...` simple.
+On Ubuntu or Linux Mint, install the analysis tools and run the tests.
 
-## First time on a new machine
-1. Install the tools and clone the repo (section A or B).
-2. Copy `machines/TEMPLATE.md` to `machines/<machine>.md` and fill it in, including the invariant-TSC check.
-3. Run the setup check, then the first E2 run and plot.
-4. Commit the results (section C).
-
-Before every measurement run, follow the measurement rules in [PLAN.md §5](../PLAN.md#5-measurement-rules-follow-on-every-run). A full measurement is the suite run 3 times, then once more with `--timer wall` (decision D13).
-
-## A. Ubuntu (also Ubuntu-based distros such as Linux Mint)
-
-**What to install** (one command):
 ```bash
 sudo apt update
-sudo apt install -y build-essential git python3 python3-pandas python3-matplotlib python3-pytest
-```
-| Package | Why |
-|---|---|
-| `build-essential` | gcc, make, binutils (`objdump` to inspect compiled loops) |
-| `git` | clone and push the repo |
-| `python3`, `python3-pandas`, `python3-matplotlib` | analysis and plots |
-| `python3-pytest` | unit tests (`make test`) |
-
-For the E7 counter cross-check, install `perf` with `sudo apt install linux-tools-common linux-tools-generic`. If your kernel has no `perf` package, `make` also builds `build/pmc`, which reads the same counters ([how we used it](../results/v15-ubuntu/perf/README.md)).
-
-**Get the code and check the setup**
-```bash
-cd ~
-git clone https://github.com/maryam-riaz/CPU_Detective.git
-cd CPU_Detective                  # <- the repo root: run everything from here
-bash scripts/check_setup.sh       # lists anything missing, builds, and runs a tiny test
+sudo apt install -y make python3 python3-pandas python3-matplotlib python3-pytest
 make test
 ```
-Clone from GitHub inside Ubuntu (do not use the Windows copy of the folder).
 
-**Turbo.** Some Ubuntu installs start with turbo off (`cat /sys/devices/system/cpu/intel_pstate/no_turbo` prints `1`). Turn it on before measuring with `echo 0 | sudo tee /sys/devices/system/cpu/intel_pstate/no_turbo`, and record it in the machine file.
+On Windows, use PowerShell with a Python installation that includes pip. If MSYS2 also supplies a Python interpreter, check which one runs with `Get-Command python`.
 
-**Power.** Plug in and choose the performance power profile (`powerprofilesctl set performance` where it exists). Check the governor with `cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`; if it is not `performance`, set it with `echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`. The run script records turbo, governor and transparent huge pages in `ground_truth.txt`.
-
-**Which CPU to pin to.** Check whether the CPU is hybrid (12th-gen Intel or newer, or Core Ultra: P-cores plus E-cores):
-```bash
-lscpu | grep "Model name"
-lscpu -e          # columns CPU, CORE, MAXMHZ: P-cores have the highest MAXMHZ and appear in pairs (hyper-threads)
+```powershell
+python -m pip install pandas matplotlib pytest
+python -m pytest -q sim analysis
+python analysis/report.py results/t480-mint
 ```
-Pick one logical CPU on a P-core. On a non-hybrid CPU any number works. Use the same physical core on both OSes where you can.
 
-**Run the experiments and make the report** (from the repo root)
+To regenerate all four reports, the platform comparison and both Mint follow-ups, run the commands in [Appendix A](../report/CPU_Detective_Report.pdf) on Linux. Each report reads the corresponding [machine table](../machines/) and the CSVs directly inside its results folder. The plot and report scripts replace generated files. Use a separate copy if you want to compare them with the originals.
+
+## Measurement protocol
+
+1. Choose a new machine name such as `mycpu`. Copy [the template](../machines/TEMPLATE.md) to `machines/mycpu.md`. Record the hardware, OS, compiler and power settings. Check for an invariant timestamp counter with `constant_tsc` and `nonstop_tsc` on Linux or Coreinfo on Windows.
+2. Use a fresh folder name for each machine and OS, such as `mycpu-linux`. **Avoid the four archived names.** The runner writes `ground_truth.txt` on every pass and adds timestamped CSVs. Reusing an archived folder mixes measurements and replaces its hardware record.
+3. Plug in the laptop, select the performance profile, close other applications and prevent sleep. Record the turbo setting. Leave Windows security settings as installed.
+4. Pin every pass to the same logical CPU. On Linux, check the topology with `lscpu -e`. On hybrid processors, choose a performance core. Replace the example CPU numbers below with yours.
+5. Build with the supplied `-O2` flags. If you change the compiler or benchmarks, inspect the E2, E4 and E9 load chains and the E6 conditional branch with `objdump`. The benchmarks warm up before timing and record the minimum and median over seven repetitions by default.
+6. Run the suite three times with the default timer and once with `--timer wall` in the same new folder. Let each pass finish. Check the CSV headers for successful pinning and keep unusual runs with a note about what happened.
+7. Fill in the machine table from `ground_truth.txt` before generating the report. Check that the hardware record contains no username, hostname or serial number before sharing it.
+
+## Ubuntu and Linux Mint
+
+Install the compiler, check the setup and build the suite.
+
 ```bash
-scripts/run_experiments.sh v15-ubuntu 1
-python3 analysis/report.py results/v15-ubuntu
+sudo apt install -y build-essential
+bash scripts/check_setup.sh
+make
 ```
-The script runs every experiment; to run some only, name them after the CPU number (e.g. `line_size`). Its header comment lists the options. The report (plots plus inferred vs documented values) goes to `results/v15-ubuntu/report/`; the documented values come from `machines/v15.md`.
 
-## B. Windows (MSYS2 + PowerShell)
+On systems with Intel P-state, `cat /sys/devices/system/cpu/intel_pstate/no_turbo` prints `1` when turbo is disabled. The runner records the governor, turbo and transparent huge page settings.
 
-1. Install **Git for Windows** (git-scm.com) and **MSYS2** (msys2.org, default location `C:\msys64`).
-2. Open **"MSYS2 UCRT64"** from the Start menu and run:
-   ```bash
-   pacman -Syu                      # may ask you to close the window; reopen UCRT64 and repeat once
-   pacman -S --needed mingw-w64-ucrt-x86_64-gcc make
-   ```
-3. Add `C:\msys64\ucrt64\bin` to your **Windows PATH** (Start, "Edit environment variables for your account", Path, New), **above** any other folder that contains MinGW or Git DLLs. Open a **new** PowerShell.
-4. From the repo root in PowerShell, check everything:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\check_setup.ps1
-   ```
-   It reports what is missing, compiles the benchmark (`scripts\build.ps1`, flags from the Makefile), runs a tiny sweep, and shows whether you are plugged in.
-5. Run the real thing:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name v15-windows -Cpu 2
-   ```
-   It runs every experiment and writes `ground_truth.txt` and one CSV per experiment into `results\v15-windows\`. To run some only, name them after `-Cpu 2` (e.g. `line_size`).
-6. **Which CPU:** on hybrid Intel CPUs, Windows normally numbers the P-core threads first (0 to 2 x P-cores - 1). Use one of those.
-7. **Report:** `python analysis\report.py results\v15-windows` (needs Python with `pandas` and `matplotlib` on Windows), or commit the CSVs, `git pull` in Ubuntu and run it there.
+```bash
+# Run three times
+bash scripts/run_experiments.sh mycpu-linux 1
+# Run once
+bash scripts/run_experiments.sh mycpu-linux 1 --timer wall
+# After completing the machine table
+python3 analysis/report.py results/mycpu-linux
+```
 
-## C. After each run
-1. Open `ground_truth.txt` and check it has no hostname, username or serial number.
-2. Commit the results on a branch, following [CONVENTIONS.md §9](../CONVENTIONS.md#9-git), e.g. `chore(results): add E2 V15 Ubuntu run`.
-3. Add a row to `docs/research-notes.md`: what you saw (knees at what sizes, any surprises) and anything odd (noise, throttling).
-4. Update the Status column in PLAN.md §4 if the experiment's state changed.
+The optional [E7 counter check](../results/v15-ubuntu/perf/README.md) uses the Linux helper built by make.
+
+## Windows
+
+Install [MSYS2](https://www.msys2.org/). Open its UCRT64 terminal, run `pacman -Syu` and reopen the terminal if prompted. Install the compiler with `pacman -S --needed mingw-w64-ucrt-x86_64-gcc make`.
+
+Put `C:\msys64\ucrt64\bin` ahead of other MinGW directories on PATH. Open a new PowerShell window in the repository root. The runner builds the suite automatically.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\check_setup.ps1
+# Run three times
+powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name mycpu-windows -Cpu 2
+# Run once
+powershell -ExecutionPolicy Bypass -File scripts\run_experiments.ps1 -Name mycpu-windows -Cpu 2 --timer wall
+# After completing the machine table
+python analysis/report.py results/mycpu-windows
+```
 
 ## Troubleshooting
-- `gcc: command not found` on Windows: PATH not set, or the PowerShell window was opened before you changed it.
-- gcc on Windows exits with code 1 and prints nothing: `cc1.exe` loaded a wrong DLL (for example `libzstd.dll` from Git's `mingw64\bin`). Move `C:\msys64\ucrt64\bin` above that folder in PATH.
-- "running scripts is disabled": use the `powershell -ExecutionPolicy Bypass -File ...` form shown above.
-- The setup check says `pandas` is missing although you installed it: `python` starts a different Python from the one you installed into. Run `python -m pip install pandas matplotlib pytest` so the packages go to the Python that `python` starts.
-- `warning: could not pin to CPU n`: that CPU number does not exist. Use `nproc` (Ubuntu) to see the count.
-- Curves that look wildly different between runs: laptop on battery, thermal throttling, or background apps. Rerun after closing everything.
-- Windows and Ubuntu cannot both have the repo open at once on the same files; keep two clones (one per OS) and sync through GitHub.
+
+- If GCC exits silently, check whether another MinGW installation or Git supplies a conflicting DLL.
+- If Python cannot import pandas, run `python -m pip show pandas` with the interpreter you use for analysis.
+- If pinning fails, check the logical CPU number and the cores available to the process.
