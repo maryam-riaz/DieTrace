@@ -1,4 +1,4 @@
-# CPU Detective report: v15-ubuntu
+# DieTrace report: v15-ubuntu
 
 - CPU: Intel(R) Core(TM) i3-10110U @ 2.10GHz (max turbo 4.1 GHz) (machine file: `machines/v15.md`)
 - Core clock while measuring: 4.08 GHz (3.76 GHz to 4.08 GHz, 22 runs)

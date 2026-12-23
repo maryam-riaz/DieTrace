@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that everything needed to build and run CPU Detective is installed (Ubuntu / Linux).
+# Checks that everything needed to build and run DieTrace is installed (Ubuntu / Linux).
 # Run from anywhere:  bash scripts/check_setup.sh
 cd "$(dirname "$0")/.."
 problems=0
@@ -8,7 +8,7 @@ ok()   { printf "  [ok]        %-12s %s\n" "$1" "$2"; }
 miss() { printf "  [MISSING]   %-12s %s\n" "$1" "$2"; problems=$((problems + 1)); }
 opt()  { printf "  [optional]  %-12s %s\n" "$1" "$2"; }
 
-echo "CPU Detective: Linux setup check"; echo
+echo "DieTrace: Linux setup check"; echo
 echo "Tools"
 command -v gcc     >/dev/null && ok gcc     "$(gcc --version | head -1)"     || miss gcc     "sudo apt install build-essential"
 command -v make    >/dev/null && ok make    "$(make --version | head -1)"    || miss make    "sudo apt install build-essential"

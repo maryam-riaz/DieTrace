@@ -57,7 +57,7 @@ def main():
     args = parser.parse_args()
     fig, axes = plt.subplots(3, 2, figsize=(12, 10), sharey="row")
     fig.subplots_adjust(left=.09, right=.975, top=.857, bottom=.095, wspace=.11, hspace=.48)
-    fig.text(.09, .95, "CPU Detective   /   Windows and Linux on the same processor",
+    fig.text(.09, .95, "DieTrace   /   Windows and Linux on the same processor",
              fontsize=18, weight="bold", color="#142e44")
     fig.text(.09, .914, "Median across rdtscp sweeps. Shading covers the full range at each point.",
              fontsize=11, color="#435968")

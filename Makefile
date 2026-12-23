@@ -1,4 +1,4 @@
-# CPU Detective - build and test
+# DieTrace - build and test
 # Works with GNU make on Linux and on Windows (MSYS2). CFLAGS and LDLIBS here are the single source of
 # build flags: scripts/build.ps1 reads them from this file.
 CC     ?= gcc

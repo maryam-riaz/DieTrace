@@ -281,7 +281,7 @@ def main():
         sections.append(("E9: L1d replacement policy", "e9_replacement.png", runs["replacement"][-1][0]))
 
     clocks = [float(m["cpu_ghz_est"]) for lst in runs.values() for _, m, _ in lst if "cpu_ghz_est" in m]
-    md = [f"# CPU Detective report: {name}", "",
+    md = [f"# DieTrace report: {name}", "",
           f"- CPU: {cpu_name(machine_md)} (machine file: `machines/{machine}.md`)",
           f"- Core clock while measuring: {spread(clocks, lambda v: f'{v:.2f} GHz')}",
           "- Inferred values: median over the rdtscp runs in this folder (range and number of runs in brackets).",

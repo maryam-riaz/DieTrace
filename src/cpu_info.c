@@ -12,7 +12,7 @@
 #include <cpuid.h>
 
 #if !defined(__x86_64__)
-  #error "CPU Detective supports x86-64 only (see docs/decisions.md D8)"
+  #error "DieTrace supports x86-64 only (see docs/decisions.md D8)"
 #endif
 
 static const struct { unsigned char code; const char *text; } DESCRIPTORS[] = {

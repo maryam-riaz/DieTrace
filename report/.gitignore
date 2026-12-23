@@ -1,4 +1,4 @@
 # Keep the editable report and LaTeX build files local.
 *
 !.gitignore
-!CPU_Detective_Report.pdf
+!DieTrace_Report.pdf

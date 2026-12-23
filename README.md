@@ -1,10 +1,12 @@
-# CPU Detective
+# DieTrace
 
 Ahsan Adil and Maryam Riaz · CS-339 Computer Architecture, NUST SEECS
 
-[Course report](report/CPU_Detective_Report.pdf) · [Setup guide](docs/setup.md) · [Original proposal](docs/proposal/CPU_Detective_Proposal.pdf)
+[Course report](report/DieTrace_Report.pdf) · [Setup guide](docs/setup.md)
 
 We timed small C programs on two Intel laptops under Windows and Linux to see what we could learn about their caches, TLBs and branch predictors. Python estimates the hardware parameters from the timings. We compared the estimates with hardware records and replayed the access patterns in a cache simulator.
+
+We submitted the [original proposal](docs/proposal/CPU_Detective_Proposal.pdf) under the name CPU Detective.
 
 ## What we found
 

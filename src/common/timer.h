@@ -1,5 +1,5 @@
 /*
- * timer.h - helpers shared by all CPU Detective benchmarks (Intel x86-64, Windows and Linux).
+ * timer.h - helpers shared by all DieTrace benchmarks (Intel x86-64, Windows and Linux).
  *
  *   now_ns()          monotonic wall-clock time in nanoseconds
  *   pin_to_cpu(n)     pin this thread to logical CPU n
@@ -10,11 +10,11 @@
  *
  * Supported compilers: GCC / Clang (including MinGW on Windows). MSVC is not supported.
  */
-#ifndef CPUD_TIMER_H
-#define CPUD_TIMER_H
+#ifndef DIETRACE_TIMER_H
+#define DIETRACE_TIMER_H
 
 #if !defined(__x86_64__)
-  #error "CPU Detective supports x86-64 only (see docs/decisions.md D8)"
+  #error "DieTrace supports x86-64 only (see docs/decisions.md D8)"
 #endif
 
 /* On Linux, CPU_SET / sched_setaffinity need _GNU_SOURCE defined BEFORE any system header.
@@ -57,7 +57,7 @@
       return sched_setaffinity(0, sizeof(set), &set);
   }
 #else
-  #error "CPU Detective supports Windows and Linux only (see docs/decisions.md D8)"
+  #error "DieTrace supports Windows and Linux only (see docs/decisions.md D8)"
 #endif
 
 /* Force the compiler to treat v as used and modified (empty asm with a register constraint). */
@@ -74,9 +74,9 @@
  * runs from the slow decoders (the "JCC erratum" fix), and the estimate came out about 25 percent
  * too low on one of our machines (docs/decisions.md D6).
  */
-#define CPUD_ADD1  __asm__ volatile("add %1, %0" : "+r"(x) : "r"(y));
-#define CPUD_ADD4  CPUD_ADD1 CPUD_ADD1 CPUD_ADD1 CPUD_ADD1
-#define CPUD_ADD32 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4 CPUD_ADD4
+#define DIETRACE_ADD1  __asm__ volatile("add %1, %0" : "+r"(x) : "r"(y));
+#define DIETRACE_ADD4  DIETRACE_ADD1 DIETRACE_ADD1 DIETRACE_ADD1 DIETRACE_ADD1
+#define DIETRACE_ADD32 DIETRACE_ADD4 DIETRACE_ADD4 DIETRACE_ADD4 DIETRACE_ADD4 DIETRACE_ADD4 DIETRACE_ADD4 DIETRACE_ADD4 DIETRACE_ADD4
 
 /* Quick estimate: `passes` loop passes of 32 dependent adds, repeated `reps` times, best run wins. */
 static inline double estimate_ghz_n(long passes, int reps) {
@@ -86,7 +86,7 @@ static inline double estimate_ghz_n(long passes, int reps) {
     for (int rep = 0; rep < reps; rep++) {
         double t0 = now_ns();
         for (long i = 0; i < passes; i++) {
-            CPUD_ADD32
+            DIETRACE_ADD32
         }
         double t1 = now_ns();
         double ghz = (double)passes * 32.0 / (t1 - t0);
@@ -137,4 +137,4 @@ static inline double tsc_ghz(void) {
     return (double)(c1 - c0) / (t1 - t0);
 }
 
-#endif /* CPUD_TIMER_H */
+#endif /* DIETRACE_TIMER_H */

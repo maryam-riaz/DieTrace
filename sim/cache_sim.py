@@ -1,7 +1,7 @@
 """
 cache_sim.py - small set-associative cache simulator used to VALIDATE what the microbenchmarks infer.
 
-Idea: take the cache parameters that CPU Detective inferred (size, line size, ways), replay the same
+Idea: take the cache parameters that DieTrace inferred (size, line size, ways), replay the same
 pointer-chase access pattern in this simulator, and check that the predicted latency curve has its
 steps in the same places as the measured curve. If it does, the inferred parameters explain the data.
 
