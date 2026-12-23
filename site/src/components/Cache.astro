@@ -8,9 +8,8 @@ const strides = Object.keys(spacing);
     <div class="heading">
       <h2>How many entries fit in a cache set?</h2>
       <p>
-        The processor assigns each memory address to a set of slots in the
-        cache. By changing the spacing between addresses, we could make them
-        share one set or spread them across several.
+        Changing the spacing between memory addresses lets us fill one cache set
+        or spread the reads across several sets.
       </p>
     </div>
     <div class="setup">
@@ -54,15 +53,13 @@ const strides = Object.keys(spacing);
         <b id="cost">11.99</b> cycles per load
       </div>
       <p>
-        When we spaced addresses 4,096 bytes apart, the first eight filled a
-        single L1 cache set. Adding a ninth raised the time per load from 4 to
-        about 12 cycles.
+        With addresses 4,096 bytes apart, the first eight filled one L1 set. The
+        ninth raised the cost from 4 to about 12 cycles per load.
       </p>
     </div>
     <p class="note">
-      ThinkPad T480, Windows 11 · Minimum time per load in one run. The diagram
-      shows how the addresses compete for space. We couldn’t observe which entry
-      the processor replaced.
+      T480, Windows 11 · Minimum cycles per load in one run. We couldn’t tell
+      which entry the processor replaced.
     </p>
   </div>
 </section>
@@ -70,9 +67,8 @@ const strides = Object.keys(spacing);
   <div class="heading">
     <h2>Finding the cache line size</h2>
     <p>
-      We moved an eight-byte read through memory in four-byte steps. The read
-      took longer when it crossed from one cache line into the next. Those peaks
-      were 64 bytes apart on both laptops.
+      We moved an eight-byte read in four-byte steps. It slowed down whenever it
+      crossed a cache line boundary, every 64 bytes on both laptops.
     </p>
   </div>
   <div class="line-reading">
@@ -109,8 +105,8 @@ const strides = Object.keys(spacing);
     </div>
   </div>
   <p class="note">
-    ThinkPad T480, Windows 11 · Drag the orange block to move the read. Each bar
-    shows the minimum cycles per load at that offset in one run.
+    T480, Windows 11 · Drag the orange block to move the read. Each bar shows
+    the fastest load at that offset in one run.
   </p>
 </section>
 <script>
@@ -177,7 +173,7 @@ const strides = Object.keys(spacing);
   .setup,
   .result {
     border-top: 1px solid var(--line);
-    padding: 2.5rem 0;
+    padding: var(--space) 0;
   }
   .controls {
     width: 30%;
@@ -190,7 +186,7 @@ const strides = Object.keys(spacing);
   #count {
     accent-color: var(--orange);
     width: 100%;
-    margin: 1rem 0 2rem;
+    margin: 0.6rem 0 1.25rem;
     cursor: pointer;
   }
   legend,
@@ -229,7 +225,7 @@ const strides = Object.keys(spacing);
     text-align: center;
   }
   .rows {
-    height: clamp(155px, 17vw, 250px);
+    height: clamp(124px, 23svh, 240px);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -255,7 +251,7 @@ const strides = Object.keys(spacing);
     background: var(--orange);
   }
   #summary {
-    margin-top: 1.2rem;
+    margin-top: 0.8rem;
   }
   .result p {
     width: 49%;
@@ -264,17 +260,18 @@ const strides = Object.keys(spacing);
     color: var(--orange);
   }
   .line-reading {
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--space);
   }
   output {
     font: 400 1rem var(--mono);
   }
   .memory {
     position: relative;
-    margin: 0 1rem 2rem 0;
+    margin: 0 1rem var(--space) 0;
+    --strip-height: clamp(44px, 8svh, 84px);
   }
   .strip {
-    height: 70px;
+    height: var(--strip-height);
     position: relative;
     background: repeating-linear-gradient(
       to right,
@@ -290,7 +287,7 @@ const strides = Object.keys(spacing);
   }
   .strip span:before {
     content: "";
-    height: 78px;
+    height: calc(var(--strip-height) + 8px);
     width: 2px;
     position: absolute;
     left: -2px;
@@ -308,7 +305,7 @@ const strides = Object.keys(spacing);
   }
   #offset {
     width: 100%;
-    height: 70px;
+    height: var(--strip-height);
     opacity: 0;
     cursor: ew-resize;
     position: absolute;
@@ -322,7 +319,7 @@ const strides = Object.keys(spacing);
   .bars {
     display: flex;
     gap: 2px;
-    height: 145px;
+    height: clamp(86px, 18svh, 190px);
     align-items: end;
     margin: 3.5rem calc(100% / 65) 0 0;
   }
@@ -336,8 +333,7 @@ const strides = Object.keys(spacing);
   }
   @media (max-width: 760px) {
     .setup,
-    .result,
-    .line-reading {
+    .result {
       align-items: stretch;
       flex-direction: column;
       gap: 1rem;
@@ -350,11 +346,72 @@ const strides = Object.keys(spacing);
     .rows div:not([hidden]) {
       gap: 0.3rem;
     }
-    .sets {
-      margin-top: 1rem;
+    .rows {
+      height: clamp(68px, 11svh, 110px);
+      gap: 0.3rem;
+    }
+    .rows div:not([hidden]) {
+      max-height: 82%;
+    }
+    .setup,
+    .result {
+      gap: 0.8rem;
+      padding-block: 0.9rem;
+    }
+    #count {
+      margin: 0.3rem 0 0.5rem;
+      min-height: 22px;
+    }
+    fieldset span {
+      padding: 0.55rem 0;
+      margin-top: 0.3rem;
+    }
+    .line-reading {
+      gap: 0.6rem;
+      font-size: 0.925rem;
+    }
+    .line-reading span {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+    }
+    .line-reading b,
+    #cost {
+      font-size: 2.7rem;
+    }
+    #summary {
+      margin-top: 0.5rem;
+    }
+    .memory {
+      --strip-height: 52px;
+    }
+    .strip span {
+      font-size: 0.75rem;
     }
     .bars {
       gap: 1px;
+    }
+  }
+  @media (max-width: 760px) and (max-height: 750px) {
+    .setup,
+    .result {
+      padding-block: 0.6rem;
+      gap: 0.45rem;
+    }
+    .rows {
+      height: 62px;
+    }
+    .result p {
+      font-size: 0.94rem;
+    }
+    #summary {
+      margin-top: 0.35rem;
+    }
+    #count {
+      margin: 0.1rem 0 0.3rem;
+    }
+    fieldset span {
+      margin-top: 0.2rem;
     }
   }
 </style>

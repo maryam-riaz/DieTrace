@@ -61,3 +61,59 @@ test("readable layouts and accessible controls", async ({ page }) => {
     [],
   );
 });
+
+test("header links and the public PDF", async ({ page }) => {
+  await expect(page).toHaveTitle("DieTrace");
+  const header = page.getByRole("banner");
+  const repo = header.getByRole("link", { name: "GitHub" });
+  await expect(repo).toBeVisible();
+  await expect(repo).toHaveAttribute(
+    "href",
+    "https://github.com/maryam-riaz/DieTrace",
+  );
+  const download = page.waitForEvent("download");
+  await header.getByRole("link", { name: "Download report (PDF)" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("DieTrace_Report.pdf");
+  expect(await file.failure()).toBeNull();
+  const response = await page.request.get("/DieTrace_Report.pdf");
+  expect(response.headers()["content-type"]).toContain("application/pdf");
+  expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("the main sections fit at common viewport sizes", async ({
+  page,
+  isMobile,
+}) => {
+  const screens = isMobile
+    ? [
+        [320, 640],
+        [360, 740],
+        [390, 844],
+        [430, 932],
+      ]
+    : [
+        [1024, 600],
+        [1024, 768],
+        [1280, 720],
+        [1366, 768],
+        [1440, 900],
+        [1920, 1080],
+      ];
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of screens) {
+    await page.setViewportSize({ width, height });
+    const overflow = await page
+      .locator(".hero, main > section")
+      .evaluateAll((sections) =>
+        sections
+          .filter(
+            (section) =>
+              section.scrollHeight > innerHeight + 1 ||
+              section.scrollWidth > innerWidth,
+          )
+          .map((section) => section.id || section.className),
+      );
+    expect(overflow, width + " x " + height).toEqual([]);
+  }
+});

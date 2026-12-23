@@ -44,52 +44,57 @@ const topics = [
     <div class="heading">
       <h2>How closely did our estimates match?</h2>
       <p>
-        We tested four memory sizes each time we doubled the size of the working
-        set. We counted an estimate as a match if it was within one of those
-        steps of the published capacity.
+        We doubled the amount of memory in four steps. We counted an estimate as
+        a match if it was within one step of the published size.
       </p>
     </div>
-    <div class="total">
-      <b>
-        {measurements.filter((c) => c.match).length}{" "}
-        <small>of {measurements.length}</small>
-      </b>{" "}
-      cache capacity estimates matched
-    </div>
-    <table>
-      <caption>Median estimates and documented capacities</caption>
-      <thead>
-        <tr>
-          <th scope="col">System</th>
-          {platforms[0].caches.map((c) => (
-            <th scope="col">{c.name}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {platforms.map((p) => (
-          <tr>
-            <th scope="row">{p.label.replace(" / ", " ")}</th>
-            {p.caches.map((c) => (
-              <td class:list={{ miss: !c.match }}>
-                {format(c.estimate)}
-                {!c.match && "*"}
-                <span>{format(c.reference)}</span>
-              </td>
+    <div class="comparison-layout">
+      <div class="finding">
+        <div class="total">
+          <b>
+            {measurements.filter((c) => c.match).length}{" "}
+            <small>of {measurements.length}</small>
+          </b>{" "}
+          cache capacity estimates matched
+        </div>
+        <p class="detail">
+          * We estimated 5.02 MiB for the 6 MiB L3 cache on the T480 running
+          Mint. In a separate test, switching from 4 KiB to 2 MiB pages shifted
+          the boundary from 5.14 to 6.16 MiB.
+        </p>
+      </div>
+      <div class="estimates">
+        <table>
+          <caption>Median estimates and documented capacities</caption>
+          <thead>
+            <tr>
+              <th scope="col">System</th>
+              {platforms[0].caches.map((c) => (
+                <th scope="col">{c.name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {platforms.map((p) => (
+              <tr>
+                <th scope="row">
+                  {p.label.split(" / ")[0]}{" "}
+                  <span>{p.label.split(" / ")[1]}</span>
+                </th>
+                {p.caches.map((c) => (
+                  <td class:list={{ miss: !c.match }}>
+                    {format(c.estimate)}
+                    {!c.match && "*"}
+                    <span>{format(c.reference)}</span>
+                  </td>
+                ))}
+              </tr>
             ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    <p class="note">
-      The top number is our estimate. The number below it is the documented
-      capacity.
-    </p>
-    <p class="detail">
-      * On the ThinkPad running Linux Mint, we estimated 5.02 MiB for the 6 MiB
-      L3 cache. In a separate test, switching from 4 KiB to 2 MiB memory pages
-      moved the apparent boundary from 5.14 to 6.16 MiB.
-    </p>
+          </tbody>
+        </table>
+        <p class="note">Our estimates appear above the published sizes.</p>
+      </div>
+    </div>
   </div>
 </section>
 <section class="wrap section more">
@@ -128,16 +133,19 @@ const topics = [
   ))}
 </section>
 <style>
-  .total {
-    display: flex;
-    align-items: baseline;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 3rem;
+  .comparison-layout {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    gap: 6vw;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-top: var(--space);
   }
   .total b {
+    display: block;
     color: var(--orange);
-    font-size: clamp(5rem, 9vw, 10rem);
+    font-size: clamp(5rem, min(9vw, 13svh), 10rem);
+    margin-bottom: 0.5rem;
   }
   small {
     font-size: 0.55em;
@@ -155,7 +163,7 @@ const topics = [
   th,
   td {
     border-bottom: 1px solid var(--line);
-    padding: 1.3rem 0;
+    padding: clamp(0.55rem, 1.55svh, 1.25rem) 0;
     font-weight: 500;
   }
   th:first-child {
@@ -174,14 +182,15 @@ const topics = [
     color: var(--orange);
   }
   .detail {
-    max-width: 770px;
-    margin: 3rem 0 0;
+    margin: var(--space) 0 0;
+    font-size: 0.94em;
+    color: #d2d2cc;
   }
   .more {
     border-bottom: 1px solid var(--line);
   }
   .more h2 {
-    margin-bottom: 3rem;
+    margin-bottom: var(--space);
   }
   details {
     border-top: 1px solid var(--line);
@@ -191,9 +200,9 @@ const topics = [
     display: flex;
     align-items: center;
     gap: 4vw;
-    font: 600 clamp(1.5rem, 2.5vw, 2.6rem) var(--display);
+    font: 600 clamp(1.25rem, min(2.4vw, 3.85svh), 2.5rem) var(--display);
     cursor: pointer;
-    padding: 1.4rem 0;
+    padding: clamp(0.65rem, 1.95svh, 1.5rem) 0;
   }
   summary::-webkit-details-marker {
     display: none;
@@ -224,12 +233,51 @@ const topics = [
     height: 0.7rem;
     background: #c03b0c;
   }
-  @media (max-width: 650px) {
-    th {
+  @media (max-width: 900px) {
+    .comparison-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.8rem;
+      padding-top: 0.75rem;
+    }
+    .finding {
+      display: contents;
+    }
+    .total {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.95rem;
+    }
+    .total b {
+      font-size: clamp(2.7rem, 8vw, 4rem);
+      white-space: nowrap;
+      margin: 0;
+    }
+    .detail {
+      order: 3;
+      margin: 0;
       font-size: 0.9rem;
     }
+    table {
+      margin-bottom: 0.65rem;
+    }
+    th,
+    td {
+      padding: 0.45rem 0;
+    }
+  }
+  @media (max-width: 650px) {
+    th {
+      font-size: 0.86rem;
+    }
+    th span {
+      display: block;
+      white-space: nowrap;
+    }
     th:first-child {
-      width: 23%;
+      width: 26%;
     }
     td {
       font-size: clamp(0.68rem, 3.3vw, 0.95rem);
@@ -238,10 +286,33 @@ const topics = [
       margin-left: 0;
     }
     .total {
-      gap: 0.5rem;
+      gap: 1rem;
     }
     .comparison {
       font-size: 0.88rem;
+    }
+  }
+  @media (max-width: 760px) and (max-height: 750px) {
+    th,
+    td {
+      padding: 0.3rem 0;
+    }
+    .comparison-layout {
+      gap: 0.45rem;
+      padding-top: 0.45rem;
+    }
+    .detail {
+      font-size: 0.875rem;
+    }
+    .total {
+      gap: 0.65rem;
+      font-size: 0.88rem;
+    }
+    .total b {
+      font-size: 2.35rem;
+    }
+    table {
+      margin-bottom: 0.4rem;
     }
   }
 </style>
