@@ -32,7 +32,7 @@ const photo =
       type="font/woff2"
       crossorigin="anonymous"
     />
-    <title>DieTrace · Measuring CPU behaviour</title>
+    <title>DieTrace</title>
   </head>
   <body id="top">
     <a href="#experiments" class="skip">
@@ -55,10 +55,22 @@ const photo =
           <a href="#experiments">Experiments</a>
           <a href="#results">Results</a>
           <a href="#about">About</a>
-          <a class="download" href="/measurements.json" download>
+          <a class="data" href="/measurements.json" download>
             Data <span aria-hidden="true">↓</span>
           </a>
         </nav>
+        <div class="resources">
+          <a href="https://github.com/maryam-riaz/DieTrace">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            href="/DieTrace_Report.pdf"
+            download
+            aria-label="Download report (PDF)"
+          >
+            Report <span aria-hidden="true">↓</span>
+          </a>
+        </div>
       </header>
       <div class="wrap cover">
         <div class="intro">
@@ -117,9 +129,9 @@ const photo =
         <div class="heading">
           <h2>How we ran the experiments</h2>
           <p>
-            We installed Windows and Linux on each laptop so we could repeat the
-            tests on the same hardware. We analysed the timings in Python and
-            replayed the memory accesses in a cache simulator.
+            We ran the same tests on Windows and Linux on each laptop. We
+            analysed the timings in Python and replayed the memory accesses in a
+            cache simulator.
           </p>
         </div>
         <div class="machines">
@@ -139,9 +151,17 @@ const photo =
               CS-339 Computer Architecture, NUST SEECS
             </p>
           </div>
-          <a href="/measurements.json" download>
-            Download chart data (JSON) ↓
-          </a>
+          <div class="links">
+            <a href="/DieTrace_Report.pdf" download>
+              Download report (PDF) ↓
+            </a>
+            <a href="/measurements.json" download>
+              Download chart data (JSON) ↓
+            </a>
+            <a href="https://github.com/maryam-riaz/DieTrace">
+              GitHub repository ↗
+            </a>
+          </div>
         </div>
         <div class="fine">
           <span>
