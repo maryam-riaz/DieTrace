@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Checks that the Windows toolchain for CPU Detective is installed, and that the benchmark compiles and runs.
+  Checks that the Windows toolchain for DieTrace is installed, and that the benchmark compiles and runs.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\check_setup.ps1
@@ -20,7 +20,7 @@ function Get-FirstLine($exe, $arg) {
     try { (& $exe $arg 2>&1 | Select-Object -First 1) | Out-String } catch { "" }
 }
 
-Write-Host "CPU Detective: Windows setup check`n"
+Write-Host "DieTrace: Windows setup check`n"
 Write-Host "Tools"
 
 # git

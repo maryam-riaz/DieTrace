@@ -1,4 +1,4 @@
-# CPU Detective report: t480-windows
+# DieTrace report: t480-windows
 
 - CPU: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz (machine file: `machines/t480.md`)
 - Core clock while measuring: 3.58 GHz (3.58 GHz to 3.59 GHz, 22 runs)

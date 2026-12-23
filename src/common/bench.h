@@ -9,8 +9,8 @@
  *   chase(start, hops)             follow a pointer chain; returns ns per hop
  *   link_cycle(nodes, n)           link node addresses into ONE cycle in the given order
  */
-#ifndef CPUD_BENCH_H
-#define CPUD_BENCH_H
+#ifndef DIETRACE_BENCH_H
+#define DIETRACE_BENCH_H
 
 #include <stdlib.h>
 #include "common/timer.h"

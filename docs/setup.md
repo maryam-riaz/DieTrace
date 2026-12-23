@@ -20,7 +20,7 @@ python -m pytest -q sim analysis
 python analysis/report.py results/t480-mint
 ```
 
-To regenerate all four reports, the platform comparison and both Mint follow-ups, run the commands in [Appendix A](../report/CPU_Detective_Report.pdf) on Linux. Each report reads the corresponding [machine table](../machines/) and the CSVs directly inside its results folder. The plot and report scripts replace generated files. Use a separate copy if you want to compare them with the originals.
+To regenerate all four reports, the platform comparison and both Mint follow-ups, run the commands in [Appendix A](../report/DieTrace_Report.pdf) on Linux. Each report reads the corresponding [machine table](../machines/) and the CSVs directly inside its results folder. The plot and report scripts replace generated files. Use a separate copy if you want to compare them with the originals.
 
 ## Measurement protocol
 

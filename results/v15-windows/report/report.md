@@ -1,4 +1,4 @@
-# CPU Detective report: v15-windows
+# DieTrace report: v15-windows
 
 - CPU: Intel(R) Core(TM) i3-10110U @ 2.10GHz (max turbo 4.1 GHz) (machine file: `machines/v15.md`)
 - Core clock while measuring: 4.07 GHz (2.09 GHz to 4.08 GHz, 25 runs)
