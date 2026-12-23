@@ -1,0 +1,157 @@
+---
+import "@fontsource/barlow/latin-400.css";
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import headingFont from "@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2?url";
+import "../style.css";
+import Latency from "../components/Latency.astro";
+import Cache from "../components/Cache.astro";
+import Results from "../components/Results.astro";
+import Laptop from "../components/Laptop.astro";
+
+const photo =
+  "https://commons.wikimedia.org/wiki/File:Intel@14nm+@Skylake@Kabylake-S(DualCore)@Celeron_G3930@SR35K_DSCxDifference_polysilicon_microscope_stitched@5x.jpg";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="How we measured cache sizes, memory latency and branch prediction on two Intel laptops running Windows and Linux."
+    />
+    <meta name="theme-color" content="#10110f" />
+    <link rel="icon" href="/favicon.svg" />
+    <link
+      rel="preload"
+      href={headingFont}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <title>DieTrace · Measuring CPU behaviour</title>
+  </head>
+  <body id="top">
+    <a href="#experiments" class="skip">
+      Skip to experiments
+    </a>
+    <div class="hero dark">
+      <header class="wrap">
+        <a class="brand" href="#top" aria-label="DieTrace home">
+          <svg aria-hidden="true" width="39" height="26" viewBox="0 0 39 26">
+            <path
+              d="M0 23H13V13H26V3H39"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="5"
+            />
+          </svg>
+          DieTrace
+        </a>
+        <nav aria-label="Main">
+          <a href="#experiments">Experiments</a>
+          <a href="#results">Results</a>
+          <a href="#about">About</a>
+          <a class="download" href="/measurements.json" download>
+            Data <span aria-hidden="true">↓</span>
+          </a>
+        </nav>
+      </header>
+      <div class="wrap cover">
+        <div class="intro">
+          <h1>DieTrace</h1>
+          <p>
+            We timed small C programs on two Intel laptops to work out how their
+            caches and branch predictors behave under Windows and Linux.
+          </p>
+          <a class="explore" href="#experiments">
+            <span aria-hidden="true">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <path d="M12 2V21M4 13L12 21L20 13" />
+              </svg>
+            </span>
+            Explore the measurements
+          </a>
+        </div>
+        <figure class="silicon">
+          <div class="die">
+            <img
+              src="/die-1440.webp"
+              srcset="/die-720.webp 720w, /die-1440.webp 1440w"
+              sizes="(max-width: 760px) min(100vw, 360px), 75vw"
+              width="1440"
+              height="1204"
+              fetchpriority="high"
+              alt="Microscope photograph of a Kaby Lake desktop processor die, shown for illustration."
+            />
+            <svg viewBox="0 0 720 602" aria-hidden="true">
+              <path
+                pathLength="1"
+                d="M0 440H94V389H159V298H229V269H258V204H327V41H480V0"
+              />
+              <circle cx="159" cy="298" r="4" />
+              <circle cx="258" cy="204" r="4" />
+            </svg>
+          </div>
+          <figcaption>
+            <a href={photo}>Intel Celeron G3930 · Kaby Lake ↗</a>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+    <main>
+      <Latency />
+      <Cache />
+      <Results />
+      <section id="about" class="wrap section">
+        <div class="heading">
+          <h2>How we ran the experiments</h2>
+          <p>
+            We installed Windows and Linux on each laptop so we could repeat the
+            tests on the same hardware. We analysed the timings in Python and
+            replayed the memory accesses in a cache simulator.
+          </p>
+        </div>
+        <div class="machines">
+          <Laptop model="ThinkPad T480" cpu="i5-8350U" os="Linux Mint" />
+          <Laptop model="Lenovo V15" cpu="i3-10110U" os="Ubuntu" />
+        </div>
+      </section>
+    </main>
+    <footer class="dark">
+      <div class="wrap">
+        <div class="credits">
+          <div>
+            <strong>DieTrace</strong>
+            <p>
+              Ahsan Adil and Maryam Riaz
+              <br />
+              CS-339 Computer Architecture, NUST SEECS
+            </p>
+          </div>
+          <a href="/measurements.json" download>
+            Download chart data (JSON) ↓
+          </a>
+        </div>
+        <div class="fine">
+          <span>
+            Microscope image by <a href={photo}>Fritzchens Fritz (CC0)</a>. The
+            photograph shows a different processor from the two we tested.{" "}
+            <a href="/font-licenses.txt">Font licences</a>
+          </span>
+          <a href="#top">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
