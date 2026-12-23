@@ -15,6 +15,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# large raw dumps (keep summaries in results/, not multi-hundred-MB logs)
-data/raw/*
-!data/raw/.gitkeep
+# local demo measurements
+/data/raw/

@@ -25,4 +25,4 @@ Each loop iteration of `bench_branch_history` executes 2.5 branch instructions: 
 
 The benchmark's own timing estimate for the same run is 2 x (17.586 - 4.172) = 26.8 cycles.
 
-The 25.1 to 26.9 cycle range in [`docs/research-notes.md`](../../../docs/research-notes.md) (2026-12-05) came from an analysis in the Ubuntu session that was not saved. The steps above are the reproducible version. They agree with it to within about 1 cycle.
+Our preliminary estimate of 25.1 to 26.9 cycles came from an unsaved analysis on 5 December 2026. The [measurement notes](../../../docs/measurement-notes.md) and course report use the least-squares estimate above, which you can reproduce from the archived intervals.

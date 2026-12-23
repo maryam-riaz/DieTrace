@@ -1,4 +1,4 @@
-"""Compare the four D13 datasets. Run python3 analysis/compare_platforms.py from the repo root."""
+"""Compare the four archived configurations. Run python3 analysis/compare_platforms.py from the repo root."""
 import argparse
 from pathlib import Path
 from statistics import median

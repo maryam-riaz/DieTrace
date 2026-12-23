@@ -38,7 +38,7 @@ From the repository root, regenerate the table and figure from the saved measure
 python3 results/t480-mint/e2-l3/analyze.py
 ```
 
-For a fresh measurement on this T480, follow [the measurement rules](../../../PLAN.md#5-measurement-rules-follow-on-every-run). The Linux helper uses per-mapping advice and exits with an error if the requested page backing is unavailable. Use a new directory to keep the archived data intact.
+For a fresh measurement on this T480, follow [the measurement rules](../../../docs/setup.md#measurement-protocol). The Linux helper uses per-mapping advice and exits with an error if the requested page backing is unavailable. Use a new directory to keep the archived data intact.
 
 ```bash
 d=results/t480-mint/e2-l3

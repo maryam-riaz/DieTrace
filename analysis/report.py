@@ -26,7 +26,7 @@ import plots
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sim"))
 from cache_sim import avg_latency  # noqa: E402
 
-STEP = 2 ** 0.25   # one E2 sweep step (4 points per doubling): the PLAN.md section 6 tolerance for sizes
+STEP = 2 ** 0.25   # one E2 sweep step (4 points per doubling): the capacity tolerance in section 10 of the course report
 
 
 def documented(machine_md):

@@ -9,7 +9,7 @@
  *   With half that stride the addresses alternate between 2 sets, so the jump comes at 2 x ways;
  *   a quarter, 4 sets, 4 x ways. Sweep k = 1 .. 40 for strides 1, 2, 4 and 8 KB.
  *   The set index of L1 lies inside the 4 KB page offset, so virtual addresses decide it. L2 and L3
- *   use physical addresses (and L3 hashes them), so this test is limited to L1 (PLAN.md section 4).
+ *   use physical addresses (and L3 hashes them), so this test is limited to L1.
  *
  * Usage
  *   build/bench_associativity [--reps 7] [--pin 0] [--timer tsc|wall] [--out file.csv]
