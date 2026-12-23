@@ -1,0 +1,275 @@
+---
+import { scaleLog } from "d3-scale";
+import { line } from "d3-shape";
+import { platforms } from "../measurements.json";
+
+const x = scaleLog()
+  .domain([4096, 64 * 1024 ** 2])
+  .range([0, 100]);
+const y = scaleLog().domain([2, 512]).range([100, 0]);
+const ticks = [4, 32, 256, 2048, 16384, 65536];
+const start = 36;
+function size(bytes: number) {
+  const large = bytes >= 1024 ** 2;
+  return (
+    +(bytes / (large ? 1024 ** 2 : 1024)).toFixed(2) + (large ? " MiB" : " KiB")
+  );
+}
+---
+
+<section class="wrap section" id="experiments">
+  <div class="heading">
+    <h2>Measuring memory access time</h2>
+    <p>
+      We followed a chain of pointers through progressively larger blocks of
+      memory. Each time the data outgrew a level of cache, the processor took
+      longer to reach the next address.
+    </p>
+  </div>
+  <div class="chart-top">
+    <label>
+      Test system
+      <select id="system">
+        {platforms.map((p) => (
+          <option>{p.label}</option>
+        ))}
+      </select>
+    </label>
+    <span class="key">Documented cache size</span>
+  </div>
+  {platforms.map((p, index) => {
+    const path = line<number>()
+      .x((_, i) => x(p.sizes[i]))
+      .y((c) => y(c))(p.cycles);
+    const points = p.cycles.map((c, i) => ({
+      x: x(p.sizes[i]),
+      y: y(c),
+      value: c.toFixed(2),
+      size: size(p.sizes[i]),
+      level:
+        p.caches.find((cache) => cache.reference >= p.sizes[i])?.name ??
+        "Beyond L3",
+    }));
+    const initial = points[start];
+    return (
+      <div
+        hidden={index !== 0}
+        class="sweep"
+        data-points={JSON.stringify(points)}
+      >
+        <div class="reading">
+          <span>
+            <b>{initial.value}</b> cycles per load
+          </span>
+          <span class="mono">
+            {initial.size} · {initial.level}
+          </span>
+        </div>
+        <div class="plot" style={`--x:${initial.x}%; --y:${initial.y}%`}>
+          {[4, 16, 64, 256].map((t) => (
+            <div class="gridline" style={`top:${y(t)}%`}>
+              <span>{t}</span>
+            </div>
+          ))}
+          {p.caches.map((c) => (
+            <div class="boundary" style={`left:${x(c.reference)}%`}>
+              <span>
+                {c.name} <em>{size(c.reference)}</em>
+              </span>
+            </div>
+          ))}
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d={path}
+              fill="none"
+              stroke="#c03b0c"
+              stroke-width="3"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          {ticks.map((t) => (
+            <span class="tick" style={`left:${x(t * 1024)}%`}>
+              {size(t * 1024)}
+            </span>
+          ))}
+          <i class="marker"></i>
+          <input
+            type="range"
+            min="0"
+            max={points.length - 1}
+            value={start}
+            aria-label="Working set size"
+          />
+        </div>
+        <p class="note">
+          Each point shows the median of the fastest times at that size across{" "}
+          {p.runs} runs. Both axes use a logarithmic scale. The vertical lines
+          mark the published capacities.
+        </p>
+      </div>
+    );
+  })}
+</section>
+<script>
+  const panels = document.querySelectorAll<HTMLElement>(".sweep");
+  const system = document.querySelector<HTMLSelectElement>("#system")!;
+  system.onchange = () =>
+    panels.forEach((p, i) => (p.hidden = i !== system.selectedIndex));
+  panels.forEach((panel) => {
+    const points = JSON.parse(panel.dataset.points!);
+    const slider = panel.querySelector("input")!;
+    const plot = panel.querySelector<HTMLElement>(".plot")!;
+    function update() {
+      const point = points[slider.valueAsNumber];
+      plot.style.setProperty("--x", point.x + "%");
+      plot.style.setProperty("--y", point.y + "%");
+      panel.querySelector("b")!.textContent = point.value;
+      panel.querySelector(".mono")!.textContent =
+        point.size + " · " + point.level;
+      slider.setAttribute(
+        "aria-valuetext",
+        point.size + ", " + point.value + " cycles per load",
+      );
+    }
+    slider.oninput = update;
+    slider.onpointermove = (e) => {
+      if (e.pointerType !== "mouse") return;
+      const rect = plot.getBoundingClientRect();
+      slider.valueAsNumber = Math.round(
+        ((e.clientX - rect.left) / rect.width) * (points.length - 1),
+      );
+      update();
+    };
+    update();
+  });
+</script>
+<style>
+  .chart-top,
+  .reading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .chart-top {
+    border-top: 1px solid var(--line);
+    padding: 1.5rem 0;
+  }
+  select {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid;
+    padding: 0.4rem 0.2rem;
+    margin-left: 0.7rem;
+    color: inherit;
+    font:
+      500 1rem Barlow,
+      sans-serif;
+    cursor: pointer;
+  }
+  .key {
+    font-size: 0.95rem;
+  }
+  .key:before {
+    content: "";
+    display: inline-block;
+    width: 2rem;
+    border-top: 1px dashed;
+    vertical-align: middle;
+    margin-right: 0.6rem;
+  }
+  .reading {
+    margin-bottom: 3.8rem;
+  }
+  .plot {
+    height: clamp(220px, 27vw, 420px);
+    margin: 0 1.7rem 3.5rem 2.3rem;
+    position: relative;
+    border-bottom: 1px solid;
+  }
+  .plot svg,
+  .plot input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .plot input {
+    opacity: 0;
+    cursor: crosshair;
+    margin: 0;
+  }
+  .plot:focus-within {
+    outline: 2px solid;
+    outline-offset: 6px;
+  }
+  .plot span {
+    position: absolute;
+    font: 400 0.78rem var(--mono);
+    white-space: nowrap;
+  }
+  .gridline {
+    position: absolute;
+    width: 100%;
+    border-top: 1px solid var(--line);
+  }
+  .gridline span {
+    right: calc(100% + 0.65rem);
+    transform: translateY(-50%);
+  }
+  .boundary {
+    position: absolute;
+    height: 100%;
+    border-left: 1px dashed #71716a;
+  }
+  .boundary span {
+    bottom: 104%;
+    transform: translateX(-50%);
+  }
+  em {
+    font-style: normal;
+  }
+  .tick {
+    top: 105%;
+    transform: translateX(-50%);
+  }
+  .marker {
+    position: absolute;
+    left: var(--x);
+    height: 100%;
+    width: 1px;
+    background: currentColor;
+  }
+  .marker:before {
+    content: "";
+    position: absolute;
+    top: var(--y);
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 3px solid var(--paper);
+    transform: translate(-50%, -50%);
+  }
+  @media (max-width: 700px) {
+    .boundary em,
+    .tick:nth-last-of-type(2),
+    .tick:nth-last-of-type(4),
+    .key {
+      display: none;
+    }
+    .reading {
+      gap: 0;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .plot span {
+      font-size: 0.7rem;
+    }
+  }
+</style>

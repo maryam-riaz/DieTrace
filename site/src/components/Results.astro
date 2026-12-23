@@ -1,0 +1,247 @@
+---
+import { platforms } from "../measurements.json";
+const measurements = platforms.flatMap((p) => p.caches);
+const format = (bytes: number) =>
+  bytes >= 1048576
+    ? +(bytes / 1048576).toFixed(2) + " MiB"
+    : Math.round(bytes / 1024) + " KiB";
+const topics = [
+  [
+    "E1",
+    "Calibrating the clock",
+    "The timestamp counter ticks at a fixed rate, even as the processor changes speed. We timed a chain of additions to estimate the core frequency and convert elapsed time into cycles.",
+  ],
+  [
+    "E5",
+    "Address translation",
+    "The processor keeps recent address translations in a small cache called the TLB. We accessed one location per page and measured when the extra lookups started to cost time. On the T480 running Windows, we estimated 64 entries in the first data TLB for 4 KiB pages.",
+  ],
+  [
+    "E6",
+    "Branch prediction",
+    "We tested how well the processor could predict a repeating sequence of branches as we made the sequence longer. The results differed between Windows and Linux on both laptops. We couldn’t isolate the cause.",
+  ],
+  [
+    "E7",
+    "The cost of a wrong prediction",
+    "When the processor guesses a branch outcome incorrectly, it has to discard some work. We compared predictable branches with random ones to estimate the extra cycles per wrong prediction.",
+  ],
+  [
+    "E8",
+    "Reading ahead",
+    "When we read consecutive addresses, the processor could fetch data before we needed it. Compared with random access, sequential reads hid about 95% of the latency on the T480 running Windows.",
+  ],
+  [
+    "E9",
+    "Cache replacement",
+    "When a set fills up, the processor has to choose which entry to replace. We replayed the same accesses under three replacement policies. Tree pseudo-LRU came closest in all three T480 Windows runs. Other policies could produce similar timings.",
+  ],
+];
+---
+
+<section class="dark" id="results">
+  <div class="wrap section">
+    <div class="heading">
+      <h2>How closely did our estimates match?</h2>
+      <p>
+        We tested four memory sizes each time we doubled the size of the working
+        set. We counted an estimate as a match if it was within one of those
+        steps of the published capacity.
+      </p>
+    </div>
+    <div class="total">
+      <b>
+        {measurements.filter((c) => c.match).length}{" "}
+        <small>of {measurements.length}</small>
+      </b>{" "}
+      cache capacity estimates matched
+    </div>
+    <table>
+      <caption>Median estimates and documented capacities</caption>
+      <thead>
+        <tr>
+          <th scope="col">System</th>
+          {platforms[0].caches.map((c) => (
+            <th scope="col">{c.name}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {platforms.map((p) => (
+          <tr>
+            <th scope="row">{p.label.replace(" / ", " ")}</th>
+            {p.caches.map((c) => (
+              <td class:list={{ miss: !c.match }}>
+                {format(c.estimate)}
+                {!c.match && "*"}
+                <span>{format(c.reference)}</span>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="note">
+      The top number is our estimate. The number below it is the documented
+      capacity.
+    </p>
+    <p class="detail">
+      * On the ThinkPad running Linux Mint, we estimated 5.02 MiB for the 6 MiB
+      L3 cache. In a separate test, switching from 4 KiB to 2 MiB memory pages
+      moved the apparent boundary from 5.14 to 6.16 MiB.
+    </p>
+  </div>
+</section>
+<section class="wrap section more">
+  <h2>Other experiments</h2>
+  {topics.map(([id, title, copy]) => (
+    <details>
+      <summary>
+        <span class="mono">{id}</span>
+        {title}
+      </summary>
+      <div class="body">
+        <p>{copy}</p>
+        {(id === "E6" || id === "E7") && (
+          <figure>
+            <figcaption class="note">
+              {id === "E6"
+                ? "Median learned period in branches"
+                : "Median estimated cycles per misprediction"}
+            </figcaption>
+            {platforms.map((p) => {
+              const value = id === "E6" ? p.period : p.penalty;
+              return (
+                <div class="comparison">
+                  <span>{p.label}</span>
+                  <i
+                    style={`width:${(100 * value) / (id === "E6" ? 610 : 27)}%`}
+                  ></i>
+                  {value}
+                </div>
+              );
+            })}
+          </figure>
+        )}
+      </div>
+    </details>
+  ))}
+</section>
+<style>
+  .total {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 3rem;
+  }
+  .total b {
+    color: var(--orange);
+    font-size: clamp(5rem, 9vw, 10rem);
+  }
+  small {
+    font-size: 0.55em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: right;
+    margin-bottom: 1rem;
+  }
+  caption {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  th,
+  td {
+    border-bottom: 1px solid var(--line);
+    padding: 1.3rem 0;
+    font-weight: 500;
+  }
+  th:first-child {
+    text-align: left;
+  }
+  td {
+    font: 400 clamp(0.8rem, 1.4vw, 1.3rem) var(--mono);
+  }
+  td span {
+    display: block;
+    font-size: max(0.75rem, 0.8em);
+    color: #b6b6ae;
+    margin-top: 0.25rem;
+  }
+  .miss {
+    color: var(--orange);
+  }
+  .detail {
+    max-width: 770px;
+    margin: 3rem 0 0;
+  }
+  .more {
+    border-bottom: 1px solid var(--line);
+  }
+  .more h2 {
+    margin-bottom: 3rem;
+  }
+  details {
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 4vw;
+    font: 600 clamp(1.5rem, 2.5vw, 2.6rem) var(--display);
+    cursor: pointer;
+    padding: 1.4rem 0;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:after {
+    content: "+";
+    margin-left: auto;
+  }
+  details[open] summary:after {
+    content: "−";
+  }
+  .body {
+    margin: 0 0 2rem calc(4vw + 1.1rem);
+    max-width: 710px;
+  }
+  figure {
+    margin-top: 1.5rem;
+  }
+  .comparison {
+    display: grid;
+    grid-template-columns: minmax(8rem, 35%) 1fr 3rem;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 1rem;
+    margin: 0.8rem 0;
+  }
+  .comparison i {
+    height: 0.7rem;
+    background: #c03b0c;
+  }
+  @media (max-width: 650px) {
+    th {
+      font-size: 0.9rem;
+    }
+    th:first-child {
+      width: 23%;
+    }
+    td {
+      font-size: clamp(0.68rem, 3.3vw, 0.95rem);
+    }
+    .body {
+      margin-left: 0;
+    }
+    .total {
+      gap: 0.5rem;
+    }
+    .comparison {
+      font-size: 0.88rem;
+    }
+  }
+</style>

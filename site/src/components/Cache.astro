@@ -1,0 +1,360 @@
+---
+import { spacing, split } from "../measurements.json";
+const strides = Object.keys(spacing);
+---
+
+<section class="dark" id="sets">
+  <div class="wrap section">
+    <div class="heading">
+      <h2>How many entries fit in a cache set?</h2>
+      <p>
+        The processor assigns each memory address to a set of slots in the
+        cache. By changing the spacing between addresses, we could make them
+        share one set or spread them across several.
+      </p>
+    </div>
+    <div class="setup">
+      <div class="controls">
+        <label for="count">
+          Addresses <output for="count">9</output>
+        </label>
+        <input id="count" type="range" min="1" max="16" value="9" />
+        <fieldset>
+          <legend>Spacing in bytes</legend>
+          {strides.map((s) => (
+            <label>
+              <input
+                type="radio"
+                name="spacing"
+                value={s}
+                checked={s === "4096"}
+              />
+              <span>{Number(s).toLocaleString("en-US")}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <div class="sets">
+        <div class="rows" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <div hidden={i !== 0}>
+              {Array.from({ length: 8 }, () => (
+                <i class="filled"></i>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p class="mono" id="summary">
+          1 set · 1 address over capacity
+        </p>
+      </div>
+    </div>
+    <div class="result">
+      <div aria-live="polite" aria-atomic="true">
+        <b id="cost">11.99</b> cycles per load
+      </div>
+      <p>
+        When we spaced addresses 4,096 bytes apart, the first eight filled a
+        single L1 cache set. Adding a ninth raised the time per load from 4 to
+        about 12 cycles.
+      </p>
+    </div>
+    <p class="note">
+      ThinkPad T480, Windows 11 · Minimum time per load in one run. The diagram
+      shows how the addresses compete for space. We couldn’t observe which entry
+      the processor replaced.
+    </p>
+  </div>
+</section>
+<section class="wrap section" id="lines">
+  <div class="heading">
+    <h2>Finding the cache line size</h2>
+    <p>
+      We moved an eight-byte read through memory in four-byte steps. The read
+      took longer when it crossed from one cache line into the next. Those peaks
+      were 64 bytes apart on both laptops.
+    </p>
+  </div>
+  <div class="line-reading">
+    <label for="offset">
+      Read at byte <output for="offset">60</output>
+    </label>
+    <span>
+      <b id="time">{split[15].toFixed(2)}</b> cycles per load
+    </span>
+  </div>
+  <div class="memory" style="--offset:60">
+    <div class="strip" aria-hidden="true">
+      {[0, 64, 128, 192, 256].map((n) => (
+        <span style={`left:${(n / 260) * 100}%`}>{n}</span>
+      ))}
+      <i></i>
+    </div>
+    <input
+      id="offset"
+      aria-label="Read offset in bytes"
+      type="range"
+      min="0"
+      max="252"
+      step="4"
+      value="60"
+    />
+    <div class="bars" aria-hidden="true">
+      {split.map((v, i) => (
+        <i
+          class:list={{ active: i === 15 }}
+          style={`height:${(100 * v) / 12}%`}
+        ></i>
+      ))}
+    </div>
+  </div>
+  <p class="note">
+    ThinkPad T480, Windows 11 · Drag the orange block to move the read. Each bar
+    shows the minimum cycles per load at that offset in one run.
+  </p>
+</section>
+<script>
+  import { spacing, split } from "../measurements.json";
+  const count = document.querySelector<HTMLInputElement>("#count")!;
+  const rows = document.querySelectorAll<HTMLElement>(".rows div");
+  function showSets() {
+    const stride = document.querySelector<HTMLInputElement>(
+      "[name=spacing]:checked",
+    )!.value;
+    const n = count.valueAsNumber;
+    const sets = 4096 / Number(stride);
+    const used = Math.min(sets, n);
+    const extra = Math.max(0, n - 8 * sets);
+    rows.forEach((row, i) => {
+      row.hidden = i >= used;
+      row.querySelectorAll("i").forEach((slot, j) => {
+        slot.classList.toggle("filled", j * sets + i < n);
+        slot.classList.toggle("conflict", extra > 0);
+      });
+    });
+    document.querySelector("#summary")!.textContent =
+      used +
+      " set" +
+      (used === 1 ? "" : "s") +
+      " · " +
+      (extra
+        ? extra + (extra === 1 ? " address" : " addresses") + " over capacity"
+        : "All addresses fit");
+    document.querySelector("output[for=count]")!.textContent = String(n);
+    document.querySelector("#cost")!.textContent =
+      spacing[stride as keyof typeof spacing][n - 1].toFixed(2);
+  }
+  document.querySelector(".controls")!.addEventListener("input", showSets);
+  showSets();
+  const offset = document.querySelector<HTMLInputElement>("#offset")!;
+  const bars = document.querySelectorAll(".bars i");
+  function showRead() {
+    const n = offset.valueAsNumber;
+    const cycles = split[n / 4].toFixed(2);
+    document
+      .querySelector<HTMLElement>(".memory")!
+      .style.setProperty("--offset", String(n));
+    document.querySelector("#time")!.textContent = cycles;
+    document.querySelector("output[for=offset]")!.textContent = String(n);
+    offset.setAttribute(
+      "aria-valuetext",
+      "Byte " + n + ", " + cycles + " cycles per load",
+    );
+    bars.forEach((bar, i) => bar.classList.toggle("active", i === n / 4));
+  }
+  offset.oninput = showRead;
+  showRead();
+</script>
+<style>
+  .setup,
+  .result,
+  .line-reading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+  }
+  .setup,
+  .result {
+    border-top: 1px solid var(--line);
+    padding: 2.5rem 0;
+  }
+  .controls {
+    width: 30%;
+    min-width: 258px;
+  }
+  .controls > label {
+    display: flex;
+    justify-content: space-between;
+  }
+  #count {
+    accent-color: var(--orange);
+    width: 100%;
+    margin: 1rem 0 2rem;
+    cursor: pointer;
+  }
+  legend,
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  fieldset label {
+    position: relative;
+  }
+  fieldset span {
+    display: inline-block;
+    width: 33.33%;
+    text-align: center;
+    padding: 0.8rem 0.2rem;
+    margin-top: 0.85rem;
+    border: 1px solid #82847c;
+    font: 400 0.95rem var(--mono);
+    cursor: pointer;
+  }
+  fieldset input {
+    position: absolute;
+    opacity: 0;
+  }
+  fieldset input:checked + span {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  fieldset input:focus-visible + span {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
+  }
+  .sets {
+    flex: 1;
+    text-align: center;
+  }
+  .rows {
+    height: clamp(155px, 17vw, 250px);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .rows div:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.55rem;
+    flex: 1;
+    max-height: 65%;
+    animation: appear 0.25s ease-out;
+  }
+  .rows i {
+    border: 1px solid #83857f;
+    transition: background 0.2s;
+  }
+  .rows .filled {
+    background: var(--paper);
+  }
+  .rows .conflict {
+    border-color: var(--orange);
+    background: var(--orange);
+  }
+  #summary {
+    margin-top: 1.2rem;
+  }
+  .result p {
+    width: 49%;
+  }
+  #cost {
+    color: var(--orange);
+  }
+  .line-reading {
+    margin-bottom: 1.5rem;
+  }
+  output {
+    font: 400 1rem var(--mono);
+  }
+  .memory {
+    position: relative;
+    margin: 0 1rem 2rem 0;
+  }
+  .strip {
+    height: 70px;
+    position: relative;
+    background: repeating-linear-gradient(
+      to right,
+      #c4c4bb 0 calc(100% / 65 - 2px),
+      transparent calc(100% / 65 - 2px) calc(100% / 65)
+    );
+  }
+  .strip span {
+    position: absolute;
+    top: 100%;
+    padding-top: 0.6rem;
+    font: 400 0.85rem var(--mono);
+  }
+  .strip span:before {
+    content: "";
+    height: 78px;
+    width: 2px;
+    position: absolute;
+    left: -2px;
+    bottom: calc(100% - 4px);
+    background: var(--ink);
+    z-index: 1;
+  }
+  .strip i {
+    position: absolute;
+    left: calc(var(--offset) / 260 * 100%);
+    width: calc(8 / 260 * 100%);
+    inset-block: 0;
+    background: #d64109;
+    outline: 2px solid var(--ink);
+  }
+  #offset {
+    width: 100%;
+    height: 70px;
+    opacity: 0;
+    cursor: ew-resize;
+    position: absolute;
+    top: 0;
+    margin: 0;
+  }
+  .memory:focus-within .strip {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
+  }
+  .bars {
+    display: flex;
+    gap: 2px;
+    height: 145px;
+    align-items: end;
+    margin: 3.5rem calc(100% / 65) 0 0;
+  }
+  .bars i {
+    flex: 1;
+    background: #797b72;
+  }
+  .bars .active {
+    background: #cc3b05;
+    outline: 1px solid var(--ink);
+  }
+  @media (max-width: 760px) {
+    .setup,
+    .result,
+    .line-reading {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .result p,
+    .controls {
+      width: 100%;
+      min-width: 0;
+    }
+    .rows div:not([hidden]) {
+      gap: 0.3rem;
+    }
+    .sets {
+      margin-top: 1rem;
+    }
+    .bars {
+      gap: 1px;
+    }
+  }
+</style>

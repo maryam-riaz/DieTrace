@@ -8,3 +8,6 @@ Makefile   text eol=lf
 *.h        text eol=lf
 *.pdf      binary
 *.png      binary
+
+# Keep the website out of the course submission archive.
+/site export-ignore
